@@ -5,7 +5,7 @@ Description=Columns art piece
 StartLimitIntervalSec=0
 
 [Service]
-ExecStart=node /home/pi/rvl-js/packages/columns-art-piece/src/server/bin.ts --interface wlan0 --port 80
+ExecStart=node /home/pi/rvl-js/apps/columns-art-piece/src/server/bin.ts --interface wlan0 --port 80
 Restart=always
 RestartSec=5
 SyslogIdentifier=columns-art-piece

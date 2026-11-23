@@ -11,10 +11,10 @@ import {
   board,
   type Client,
   silent,
-  startTestServer,
+  startTestHost,
 } from './harness.ts';
 
-type TestServer = Awaited<ReturnType<typeof startTestServer>>;
+type TestHost = Awaited<ReturnType<typeof startTestHost>>;
 
 const LIMITS: Limits = {
   maxPixelCount: 300,
@@ -25,10 +25,10 @@ const LIMITS: Limits = {
 const OFFLINE: Fleet = { interface: 'en0', connected: false };
 const ONLINE: Fleet = { interface: 'en0', connected: true, deviceId: 4 };
 
-let fleet: TestServer;
+let fleet: TestHost;
 
 beforeEach(async () => {
-  fleet = await startTestServer();
+  fleet = await startTestHost();
 });
 
 afterEach(() => fleet.stop());
@@ -92,18 +92,6 @@ test('a client connecting after the join gets the roster in hello', async () => 
     boards: [answering(board(2)), answering(board(3))],
     limits: LIMITS,
   });
-});
-
-test('nothing is listed while no client is connected', async () => {
-  const client = await fleet.connect();
-  await client.next();
-  await client.close();
-  await fleet.flush();
-  await fleet.join(4);
-  expect(fleet.calls('getNodes')).toHaveLength(0);
-  const again = await fleet.connect();
-  await again.next();
-  expect(fleet.calls('getNodes')).toHaveLength(1);
 });
 
 test('boards are listed every 5 s, dropped after three misses and taken back', async () => {

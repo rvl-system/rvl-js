@@ -60,13 +60,13 @@ try {
   const portInUse = 'code' in error && error.code === 'EADDRINUSE';
   console.error(
     portInUse
-      ? `Port ${port} is in use. Is another rvl-setup running? Pick another with --port`
+      ? `Port ${port} is in use. Is another columns-art-piece running? Pick another with --port`
       : error.message
   );
   process.exit(1);
 }
 
-console.log(`rvl-setup is at http://localhost:${port}`);
+console.log(`columns-art-piece is at http://localhost:${port}`);
 const address = getInterfaceAddress(networkInterface);
 if (address !== undefined) {
   console.log(

@@ -42,7 +42,6 @@ type Slot = {
 const roster = new Map<number, RosterEntry>();
 const slots = new Map<string, Slot>();
 let notifyChange: FleetOptions['onChange'] = () => undefined;
-let watchers = 0;
 let listingTimer: ReturnType<typeof setInterval> | undefined;
 
 export function startFleet({
@@ -78,20 +77,6 @@ export function getBoards(): Board[] {
   return [...roster.values()]
     .map(({ status, misses }) => ({ ...status, answering: misses === 0 }))
     .sort((a, b) => a.deviceId - b.deviceId);
-}
-
-export function watchBoards(): void {
-  watchers += 1;
-  if (watchers === 1) {
-    startListing();
-  }
-}
-
-export function unwatchBoards(): void {
-  watchers -= 1;
-  if (watchers === 0) {
-    stopListing();
-  }
 }
 
 export async function identifyBoard(deviceId: number): Promise<Board> {
@@ -160,7 +145,7 @@ function mergeBoard(status: NodeStatus): Board {
 }
 
 function startListing(): void {
-  if (listingTimer !== undefined || watchers === 0 || !isConnected()) {
+  if (listingTimer !== undefined || !isConnected()) {
     return;
   }
   void listBoards();

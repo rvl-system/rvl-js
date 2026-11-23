@@ -1,37 +1,78 @@
 # RVL Setup
 
-A web app for configuring the boards on an [rvl](https://github.com/rvl-system/rvl) network. It runs on a laptop joined to the fleet's WiFi, lists every board that answers, and sets each one's channel, brightness, pixel count, current limit, color order, status LED brightness and nickname over the wire, through [RVL Node](../rvl-node). The boards store what they are given, so a setting made here survives a reboot.
+The Setup panel for an [rvl](https://github.com/rvl-system/rvl) network, as a library that an RVL app includes. It lists every board that answers and sets each one's channel, brightness, pixel count, current limit, color order, status LED brightness and nickname over the wire, through [RVL Node](../rvl-node). The boards store what they are given, so a setting made here survives a reboot.
 
-It runs from this checkout and is not published: the server runs its TypeScript directly, which Node does for a checkout and refuses for a package under `node_modules`. RVL Node runs the same way: the workspace links it from `packages/rvl-node`, which isn't under `node_modules`, so Node strips its types like any other file in the checkout.
+It doesn't run by itself. An app's server starts it and an app's page shows it, as the [columns art piece](../../apps/columns-art-piece) does with Setup as a tab.
+
+It is used from this checkout and is not published. The workspace links it from `packages/rvl-setup`, which isn't under `node_modules`, so Node runs its TypeScript directly, which it does for a checkout and refuses for a package under `node_modules`. RVL Node runs the same way.
 
 ## Requirements
 
 - Node.js 24 or later.
-- The laptop on the fleet's WiFi with the coordinator up. RVL Node needs an interface with an IPv4 address that isn't self-assigned, and a device ID from the coordinator before it can talk to the boards.
-- No other RVL Node on the same machine. It binds UDP port 4979, and rvl-setup exits with a message if another instance holds it.
+- The host on the fleet's WiFi with the coordinator up. RVL Node needs an interface with an IPv4 address that isn't self-assigned, and a device ID from the coordinator before it can talk to the boards.
+- No other RVL Node on the same machine. It binds UDP port 4979, and when another instance holds it the app is told through `onFleetError`.
 - Boards and a coordinator flashed with firmware from the same change as the RVL Node in this repository, since the wire changes with them.
 
-## Running it
+## Using it
 
-From the root of the repository:
+An app depends on `rvl-setup` with the range `*` and uses its two entry points, one in its server and one in its page. The columns app's [server.ts](../../apps/columns-art-piece/src/server/server.ts) and [main.tsx](../../apps/columns-art-piece/src/client/main.tsx) are the full example.
 
-```bash
-npm install
-npm run build -w rvl-setup
-npm start -w rvl-setup
+### In the server
+
+`rvl-setup/server` exports `startFleetAndSetup`. It starts RVL Node, so the app never calls RVL Node's `init` itself, and it adds the panel's WebSocket route, `/rvl-setup/ws`, to the app's Fastify server.
+
+```ts
+import fastifyWebsocket from '@fastify/websocket';
+import Fastify from 'fastify';
+import { startFleetAndSetup } from 'rvl-setup/server';
+
+const server = Fastify();
+await server.register(fastifyWebsocket);
+startFleetAndSetup({
+  server,
+  networkInterface: 'wlan0',
+  onFleetError: (error) => {
+    console.error(error.message);
+    process.exit(1);
+  },
+  onBoardsChange: (boards) => {
+    // The app's own use of the boards
+  },
+});
+await server.listen({ port: 4980, host: '0.0.0.0' });
 ```
 
-`npm start -w rvl-setup` prints two URLs: `http://localhost:4980`, and the same page by the laptop's address on the fleet interface, which a phone on the same WiFi can open. Options go after `--`:
+- `@fastify/websocket` is registered before the call, and the server listens after it.
+- `networkInterface` is the interface to join the fleet on, such as `wlan0`.
+- `onFleetError` gets RVL Node's errors, such as its port being held by another instance.
+- `onBoardsChange` gets every board after each listing and each board's answer.
 
-- `--port <number>`: the HTTP port, 4980 by default.
-- `--interface <name>`: the network interface to join the fleet on, such as `en0`. By default RVL Node picks the first usable one, and a name that isn't usable exits with the list of those that are.
-- `--dev`: the development mode under [Developing](#developing).
+### In the page
 
-A start without a built page exits with one line saying to run the build.
+`rvl-setup/client` exports `connectToSetup`, `FleetStatus` and `SetupPanel`.
 
-## The page
+```tsx
+import '@mantine/core/styles.css';
 
-The header shows whether the page is connected to the server and whether the server is on the fleet, with its device ID and interface. Below it, every board that has answered is a tile with its nickname, or _unnamed_, its device ID, and an Identify button, which flashes that board's strip and status LED for eight seconds so you can tell which one it is: white, red, green, then blue, and the same four again. The server asks the boards to report themselves every five seconds while a page is open. A board that misses a listing is marked as not answering, one that misses three is dropped, and either comes back when it answers again.
+import { MantineProvider } from '@mantine/core';
+import { createRoot } from 'react-dom/client';
+import { connectToSetup, FleetStatus, SetupPanel } from 'rvl-setup/client';
+
+connectToSetup();
+createRoot(root).render(
+  <MantineProvider>
+    <FleetStatus />
+    <SetupPanel />
+  </MantineProvider>
+);
+```
+
+- `connectToSetup()` is called once, before the first render. It opens the panel's socket to the server the page came from, and reconnects when the socket drops.
+- `FleetStatus` and `SetupPanel` are Mantine components. They sit anywhere under the app's `MantineProvider` and take its theme, and the app loads Mantine's stylesheet.
+
+## The panel
+
+`FleetStatus` shows whether the page is connected to the server and whether the server is on the fleet, with its device ID and interface. In `SetupPanel`, every board that has answered is a tile with its nickname, or _unnamed_, its device ID, and an Identify button, which flashes that board's strip and status LED for eight seconds so you can tell which one it is: white, red, green, then blue, and the same four again. The server asks the boards to report themselves every five seconds while it is on the fleet. A board that misses a listing is marked as not answering, one that misses three is dropped, and either comes back when it answers again.
 
 Tapping a tile opens the board's settings, under its device ID, which save as they change, with no save button:
 
@@ -43,11 +84,13 @@ A setting the board doesn't honor is disabled with the reason: a board without a
 
 ## Developing
 
+The panel is developed inside an app. From the root of the repository:
+
 ```bash
-npm run dev -w rvl-setup
+npm run dev -w columns-art-piece
 ```
 
-This runs the same server with Vite inside it: an edit to the page lands without a reload, and an edit to the server restarts it. Vite's hot reload uses its own WebSocket on port 24678. The other scripts take `-w rvl-setup` the same way: `npm test` for the Vitest suite, which drives the server through its WebSocket with RVL Node mocked and the page's store through a fake socket, `npm run typecheck`, `npm run lint`, and `npm run build`, which builds the page into `dist/client`.
+This runs the columns app with Vite inside its server: an edit to one of the panel's components lands in the app's Setup tab without a reload, and an edit to the server half restarts the app. The package's own scripts take `-w rvl-setup`: `npm test` for the Vitest suite, which drives the server half through its WebSocket with RVL Node mocked and the page's store through a fake socket, `npm run typecheck`, and `npm run lint`.
 
 ## License
 

@@ -10,6 +10,7 @@ type Listener = (...args: unknown[]) => void;
 type Fixtures = {
   warn: ReturnType<typeof quietConsoleWarn>;
   onFleetError: ReturnType<typeof vi.fn<(error: Error) => void>>;
+  onBoardsChange: ReturnType<typeof vi.fn<(boards: Board[]) => void>>;
 };
 
 type Call = {
@@ -72,13 +73,6 @@ vi.mock('rvl-node', () => ({
   identifyNode: (...args: unknown[]): Promise<unknown> =>
     fake.record('identifyNode', args),
 }));
-
-// The server refuses to start without a built client, which the tests
-// never fetch
-vi.mock('node:fs', async (importOriginal) => {
-  const original = await importOriginal<Record<string, unknown>>();
-  return { ...original, existsSync: () => true };
-});
 
 function readFrame(data: Buffer | ArrayBuffer | Buffer[]): string {
   if (Array.isArray(data)) {
@@ -145,25 +139,16 @@ function resetFakeAndModules(): Fixtures {
   const warn = quietConsoleWarn();
   fake.reset();
   vi.resetModules();
-  return { warn, onFleetError: vi.fn<(error: Error) => void>() };
-}
-
-// rvl-setup's own server, on an ephemeral port
-export async function startTestServer() {
-  const fixtures = resetFakeAndModules();
-  const { startServer } = await import('../src/server/server.ts');
-  const server = await startServer({
-    port: 0,
-    networkInterface: 'en0',
-    dev: false,
-    onFleetError: fixtures.onFleetError,
-  });
-  return driveStartedServer(server, fixtures);
+  return {
+    warn,
+    onFleetError: vi.fn<(error: Error) => void>(),
+    onBoardsChange: vi.fn<(boards: Board[]) => void>(),
+  };
 }
 
 // A host over the library, as an app that includes Setup is: its own
 // Fastify instance and a callback for the boards
-export async function startTestHost(onBoardsChange: (boards: Board[]) => void) {
+export async function startTestHost() {
   const fixtures = resetFakeAndModules();
   const { startFleetAndSetup } = await import('../src/server/setup.ts');
   const server = Fastify({ logger: false });
@@ -172,7 +157,7 @@ export async function startTestHost(onBoardsChange: (boards: Board[]) => void) {
     server,
     networkInterface: 'en0',
     onFleetError: fixtures.onFleetError,
-    onBoardsChange,
+    onBoardsChange: fixtures.onBoardsChange,
   });
   await server.ready();
   return driveStartedServer(server, fixtures);
@@ -182,7 +167,7 @@ export async function startTestHost(onBoardsChange: (boards: Board[]) => void) {
 // ones; the one timer faked after that is the listing interval
 function driveStartedServer(
   server: FastifyInstance,
-  { warn, onFleetError }: Fixtures
+  { warn, onFleetError, onBoardsChange }: Fixtures
 ) {
   vi.useFakeTimers({
     toFake: ['setTimeout', 'clearTimeout', 'setInterval', 'clearInterval'],
@@ -303,6 +288,7 @@ function driveStartedServer(
   return {
     warn,
     onFleetError,
+    onBoardsChange,
     connect,
     flush,
     advance,

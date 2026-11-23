@@ -22,8 +22,6 @@ import {
   getFleet,
   identifyBoard,
   startFleet,
-  unwatchBoards,
-  watchBoards,
 } from './fleet.ts';
 
 // The host registers @fastify/websocket before this, and listens after
@@ -31,9 +29,8 @@ type SetupOptions = {
   server: FastifyInstance;
   networkInterface: string;
   onFleetError: (error: Error) => void;
-  // Called after every listing and every board's answer. Passing it keeps the
-  // boards listed with no page open
-  onBoardsChange?: (boards: Board[]) => void;
+  // Called after every listing and every board's answer
+  onBoardsChange: (boards: Board[]) => void;
 };
 
 const clients = new Set<Socket>();
@@ -165,7 +162,6 @@ function onSocketOpen(socket: Socket): void {
     boards: getBoards(),
     limits: LIMITS,
   });
-  watchBoards();
   socket.on('message', (data, isBinary) => {
     const message = isBinary ? undefined : parseClientMessage(readText(data));
     if (message === undefined) {
@@ -176,7 +172,6 @@ function onSocketOpen(socket: Socket): void {
   });
   socket.on('close', () => {
     clients.delete(socket);
-    unwatchBoards();
   });
 }
 
@@ -191,7 +186,7 @@ export function startFleetAndSetup({
     networkInterface,
     onChange: (what) => {
       broadcastChange(what);
-      if (what === 'boards' && onBoardsChange !== undefined) {
+      if (what === 'boards') {
         // Queued, since a board's answer arrives inside a request's try,
         // which would turn the host's throw into a failed request
         queueMicrotask(() => {
@@ -201,7 +196,4 @@ export function startFleetAndSetup({
     },
     onError: onFleetError,
   });
-  if (onBoardsChange !== undefined) {
-    watchBoards();
-  }
 }
