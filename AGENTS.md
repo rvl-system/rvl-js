@@ -18,6 +18,9 @@ Guidance for anyone, human or agent, changing code here.
   needs `-c eslint.config.mjs`.
 - A library's entry point exports only what another workspace imports. An
   export joins it in the change that adds its first importer.
+- Import TypeBox's builder as `import { Type } from 'typebox'`. The default
+  import, which its readme shows, puts the whole library in a page's bundle,
+  about 18 KB gzipped against under 2 for the named one.
 - A lint disable is temporary, inline, and gives a reason naming what ends
   it. Package rules only: never a config block, an option that exempts a
   workspace, or the root rule. A function waiting for its first importer stays

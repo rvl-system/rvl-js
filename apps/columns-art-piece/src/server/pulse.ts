@@ -1,4 +1,4 @@
-import { FRAME_PERIOD, SCENE_LEAD_FRAMES } from 'rvl-node';
+import { FRAME_PERIOD, SCENE_LEAD_FRAMES } from 'rvl-node/constants';
 
 import { type Column, type Settings } from '../common/messages.ts';
 import { getColumns } from './columns.ts';

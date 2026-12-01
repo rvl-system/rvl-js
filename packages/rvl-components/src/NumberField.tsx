@@ -1,34 +1,32 @@
 import { NumberInput } from '@mantine/core';
 
 import { ModalField } from './ModalField.tsx';
-import { useConfigure } from './useConfigure.ts';
+import { useAction } from './useAction.ts';
 
 type Props = {
-  deviceId: number;
-  property: 'pixelCount' | 'currentLimit';
   label: string;
-  max: number;
+  range: { min: number; max: number };
   unit?: string;
   value: number;
-  disabled: boolean;
-  description: string | undefined;
+  save: (value: number) => Promise<unknown>;
+  disabled?: boolean;
+  description?: string;
 };
 
 export function NumberField({
-  deviceId,
-  property,
   label,
-  max,
+  range: { min, max },
   unit,
   value,
+  save,
   disabled,
   description,
 }: Props) {
-  const { pending, error, configure } = useConfigure(deviceId);
+  const { pending, error, run } = useAction(save);
   const formatWithUnit = (count: number) =>
     unit === undefined ? String(count) : `${count} ${unit}`;
   const isValid = (draft: number | string): draft is number =>
-    typeof draft === 'number' && draft >= 1 && draft <= max;
+    typeof draft === 'number' && draft >= min && draft <= max;
   return (
     <ModalField<number | string>
       label={label}
@@ -39,18 +37,14 @@ export function NumberField({
       canSave={isValid}
       pending={pending}
       error={error}
-      save={(draft) =>
-        isValid(draft)
-          ? configure({ property, value: draft })
-          : Promise.resolve(false)
-      }
+      save={(draft) => (isValid(draft) ? run(draft) : Promise.resolve(false))}
     >
       {(draft, setDraft) => (
         <NumberInput
           label={label}
-          description={`1 to ${formatWithUnit(max)}`}
+          description={`${min} to ${formatWithUnit(max)}`}
           suffix={unit === undefined ? undefined : ` ${unit}`}
-          min={1}
+          min={min}
           max={max}
           allowDecimal={false}
           clampBehavior="blur"

@@ -15,8 +15,8 @@ type Props<Draft> = {
   label: string;
   display: string;
   placeholder?: string;
-  disabled: boolean;
-  description: string | undefined;
+  disabled?: boolean;
+  description?: string;
   initial: Draft;
   canSave: (draft: Draft) => boolean;
   pending: boolean;

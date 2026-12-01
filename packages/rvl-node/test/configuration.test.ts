@@ -212,6 +212,98 @@ test('an identify takes any status from its board, and rejects without one', asy
   await rejection;
 });
 
+// Brightness is property 1
+function buildBrightnessPacket(deviceId: number, value: number): number[] {
+  return [...HEADER, 4, deviceId, 1, value];
+}
+
+test('a second value for a property in flight is held, and both resolve with the last', async () => {
+  const node = await startConfigurer();
+  const { configureNode } = node.configuration;
+  const first = configureNode(MINI, 'brightness', 10);
+  const second = configureNode(MINI, 'brightness', 20);
+  expect(node.sent()).toHaveLength(1);
+  node.deliver(buildStatus(MINI, 20, { brightness: 10 }));
+  await node.advance(0);
+  expect(node.sent().map((packet) => [...packet.bytes])).toEqual([
+    buildBrightnessPacket(MINI, 10),
+    buildBrightnessPacket(MINI, 20),
+  ]);
+  node.deliver(buildStatus(MINI, 20, { brightness: 20 }));
+  expect((await first).brightness).toBe(20);
+  expect((await second).brightness).toBe(20);
+  // Nothing is held any more, so the next one goes out at once
+  void configureNode(MINI, 'brightness', 30);
+  expect(node.sent()).toHaveLength(3);
+});
+
+test('of three values in a row the middle one is never sent', async () => {
+  const node = await startConfigurer();
+  const { configureNode } = node.configuration;
+  const requests = [10, 20, 30].map((value) =>
+    configureNode(MINI, 'brightness', value)
+  );
+  node.deliver(buildStatus(MINI, 20, { brightness: 10 }));
+  await node.advance(0);
+  node.deliver(buildStatus(MINI, 20, { brightness: 30 }));
+  const statuses = await Promise.all(requests);
+  expect(statuses.map((status) => status.brightness)).toEqual([30, 30, 30]);
+  expect(node.sent().map((packet) => [...packet.bytes])).toEqual([
+    buildBrightnessPacket(MINI, 10),
+    buildBrightnessPacket(MINI, 30),
+  ]);
+});
+
+test('the same property on another board goes out at once', async () => {
+  const node = await startConfigurer();
+  const { configureNode } = node.configuration;
+  void configureNode(MINI, 'brightness', 10);
+  void configureNode(MINI + 1, 'brightness', 10);
+  expect(node.sent()).toHaveLength(2);
+});
+
+test('a request that fails still sends the held value, and both get its outcome', async () => {
+  const node = await startConfigurer();
+  const { configureNode } = node.configuration;
+  const first = configureNode(MINI, 'brightness', 10);
+  const second = configureNode(MINI, 'brightness', 20);
+  await node.advance(1000);
+  await node.advance(1000);
+  expect(node.sent()).toHaveLength(3);
+  expect([...node.sent()[2].bytes]).toEqual(buildBrightnessPacket(MINI, 20));
+  node.deliver(buildStatus(MINI, 20, { brightness: 20 }));
+  expect((await first).brightness).toBe(20);
+  expect((await second).brightness).toBe(20);
+});
+
+test('when the last request fails every caller gets its error', async () => {
+  const node = await startConfigurer();
+  const { configureNode } = node.configuration;
+  const first = configureNode(MINI, 'brightness', 10);
+  const second = configureNode(MINI, 'brightness', 20);
+  const rejections = Promise.all([
+    expect(first).rejects.toThrow('Node 10 did not answer'),
+    expect(second).rejects.toThrow('Node 10 did not answer'),
+  ]);
+  node.deliver(buildStatus(MINI, 20, { brightness: 10 }));
+  await node.advance(0);
+  await node.advance(1000);
+  await node.advance(1000);
+  await rejections;
+});
+
+test('a bad value throws while a value is in flight, and is never held', async () => {
+  const node = await startConfigurer();
+  const { configureNode } = node.configuration;
+  const first = configureNode(MINI, 'brightness', 10);
+  expect(() => configureNode(MINI, 'brightness', 256)).toThrow(
+    'brightness must be an integer between 0 and 255, got 256'
+  );
+  node.deliver(buildStatus(MINI, 20, { brightness: 10 }));
+  expect((await first).brightness).toBe(10);
+  expect(node.sent()).toHaveLength(1);
+});
+
 test('arguments a board would drop throw before anything is sent', async () => {
   const node = await startConfigurer();
   const { configureNode, identifyNode } = node.configuration;

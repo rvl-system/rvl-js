@@ -1,12 +1,4 @@
 export { init } from './rvl.ts';
-export {
-  FRAME_PERIOD,
-  MAX_CURRENT_LIMIT,
-  MAX_PIXEL_COUNT,
-  NICKNAME_LENGTH,
-  NUM_CHANNELS,
-  SCENE_LEAD_FRAMES,
-} from './config.ts';
 export { on } from './events.ts';
 export {
   createColorCycleAnimation,

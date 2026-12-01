@@ -27,20 +27,7 @@ type FleetOptions = {
 
 type RosterEntry = { status: NodeStatus; misses: number };
 
-type Settlers = {
-  resolve: (board: Board) => void;
-  reject: (error: Error) => void;
-};
-
-type Outcome = { board: Board } | { error: Error };
-
-type Slot = {
-  next: ConfigureMessage | undefined;
-  waiters: Settlers[];
-};
-
 const roster = new Map<number, RosterEntry>();
-const slots = new Map<string, Slot>();
 let notifyChange: FleetOptions['onChange'] = () => undefined;
 let listingTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -83,59 +70,12 @@ export async function identifyBoard(deviceId: number): Promise<Board> {
   return mergeBoard(await identifyNode(deviceId));
 }
 
-// rvl-node resends a value a second after a lost reply; one in flight per
-// board and property keeps that resend from landing after a newer value
-export function configureBoard(message: ConfigureMessage): Promise<Board> {
-  const key = `${message.deviceId}:${message.property}`;
-  const slot = slots.get(key);
-  return new Promise((resolve, reject) => {
-    if (slot !== undefined) {
-      slot.next = message;
-      slot.waiters.push({ resolve, reject });
-      return;
-    }
-    const opened: Slot = { next: undefined, waiters: [{ resolve, reject }] };
-    slots.set(key, opened);
-    void drainSlot(key, opened, message);
-  });
-}
-
-async function drainSlot(
-  key: string,
-  slot: Slot,
-  first: ConfigureMessage
-): Promise<void> {
-  let outcome: Outcome;
-  let current: ConfigureMessage | undefined = first;
-  do {
-    outcome = await settleConfigure(current);
-    current = slot.next;
-    slot.next = undefined;
-  } while (current !== undefined);
-  slots.delete(key);
-  for (const { resolve, reject } of slot.waiters) {
-    if ('board' in outcome) {
-      resolve(outcome.board);
-    } else {
-      reject(outcome.error);
-    }
-  }
-}
-
-async function settleConfigure({
+export async function configureBoard({
   deviceId,
   property,
   value,
-}: ConfigureMessage): Promise<Outcome> {
-  try {
-    return {
-      board: mergeBoard(await configureNode(deviceId, property, value)),
-    };
-  } catch (error) {
-    return {
-      error: error instanceof Error ? error : new Error('Unknown error'),
-    };
-  }
+}: ConfigureMessage): Promise<Board> {
+  return mergeBoard(await configureNode(deviceId, property, value));
 }
 
 function mergeBoard(status: NodeStatus): Board {

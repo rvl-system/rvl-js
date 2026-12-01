@@ -1,50 +1,76 @@
-// The wire between the server and the page. Declared here rather than
-// imported from rvl-node, so the browser bundle never pulls it in; the
-// server assigns rvl-node's NodeStatus into Board, which keeps the two in
-// step at compile time
+// The wire between the server and the page. The page bundles this module,
+// so of rvl-node it imports the constants alone. The server assigns
+// rvl-node's NodeStatus into Board, which keeps the two in step at compile
+// time
+
+import { COLOR_ORDERS } from 'rvl-node/constants';
+import { Type } from 'typebox';
 
 export const SOCKET_PATH = '/rvl-setup/ws';
 
-export const COLOR_ORDERS = ['RGB', 'RBG', 'GRB', 'GBR', 'BRG', 'BGR'] as const;
+// The properties a board can be configured with, by type. What a value may
+// be is left to rvl-node, whose refusal says what is wrong with it
+const BoardPropertiesSchema = Type.Object({
+  channel: Type.Integer(),
+  brightness: Type.Integer(),
+  pixelCount: Type.Integer(),
+  colorOrder: Type.Enum(COLOR_ORDERS),
+  statusLedBrightness: Type.Integer(),
+  nickname: Type.String(),
+  currentLimit: Type.Integer(),
+});
 
-export type ColorOrder = (typeof COLOR_ORDERS)[number];
+type BoardProperties = Type.Static<typeof BoardPropertiesSchema>;
 
-export function isColorOrder(value: unknown): value is ColorOrder {
-  return (
-    typeof value === 'string' &&
-    (COLOR_ORDERS as readonly string[]).includes(value)
-  );
+export type Property = keyof BoardProperties;
+
+// One variant per property, so the value's type follows the property
+function buildConfigureSchema<P extends Property>(property: P) {
+  return Type.Object({
+    type: Type.Literal('configure'),
+    requestId: Type.Integer(),
+    deviceId: Type.Integer(),
+    property: Type.Literal(property),
+    value: BoardPropertiesSchema.properties[property],
+  });
 }
 
-// The properties a board can be configured with, in the wire's order
-const PROPERTIES = [
-  'channel',
-  'brightness',
-  'pixelCount',
-  'colorOrder',
-  'statusLedBrightness',
-  'nickname',
-  'currentLimit',
-] as const;
+const ConfigureMessageSchema = Type.Union([
+  buildConfigureSchema('channel'),
+  buildConfigureSchema('brightness'),
+  buildConfigureSchema('pixelCount'),
+  buildConfigureSchema('colorOrder'),
+  buildConfigureSchema('statusLedBrightness'),
+  buildConfigureSchema('nickname'),
+  buildConfigureSchema('currentLimit'),
+]);
 
-export type Property = (typeof PROPERTIES)[number];
+export type ConfigureMessage = Type.Static<typeof ConfigureMessageSchema>;
 
-export function isProperty(value: unknown): value is Property {
-  return (
-    typeof value === 'string' &&
-    (PROPERTIES as readonly string[]).includes(value)
-  );
-}
+export const ClientMessageSchema = Type.Union([
+  Type.Object({
+    type: Type.Literal('identify'),
+    requestId: Type.Integer(),
+    deviceId: Type.Integer(),
+  }),
+  ConfigureMessageSchema,
+]);
 
-type BoardProperties = {
-  channel: number;
-  brightness: number;
-  pixelCount: number;
-  colorOrder: ColorOrder;
-  statusLedBrightness: number;
-  nickname: string;
-  currentLimit: number;
-};
+export type ClientMessage = Type.Static<typeof ClientMessageSchema>;
+
+// Enough of a refused request to answer it
+export const NumberedMessageSchema = Type.Object({ requestId: Type.Integer() });
+
+type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
+  ? Omit<T, K>
+  : never;
+
+export type ClientRequest = DistributiveOmit<ClientMessage, 'requestId'>;
+
+export type ConfigureFields = DistributiveOmit<
+  ConfigureMessage,
+  'type' | 'requestId' | 'deviceId'
+>;
 
 export type Board = BoardProperties & {
   deviceId: number;
@@ -56,41 +82,9 @@ export type Fleet = { interface: string } & (
   { connected: true; deviceId: number } | { connected: false }
 );
 
-// The bounds on the controls, which the server reads from rvl-node
-export type Limits = {
-  maxPixelCount: number;
-  numChannels: number;
-  nicknameLength: number;
-  maxCurrentLimit: number;
-};
-
-type DistributiveOmit<T, K extends PropertyKey> = T extends unknown
-  ? Omit<T, K>
-  : never;
-
-// One variant per property, so the value's type follows the property
-export type ConfigureMessage = {
-  [P in Property]: {
-    type: 'configure';
-    requestId: number;
-    deviceId: number;
-    property: P;
-    value: BoardProperties[P];
-  };
-}[Property];
-
-export type ClientMessage =
-  { type: 'identify'; requestId: number; deviceId: number } | ConfigureMessage;
-
-export type ClientRequest = DistributiveOmit<ClientMessage, 'requestId'>;
-
-export type ConfigureFields = DistributiveOmit<
-  ConfigureMessage,
-  'type' | 'requestId' | 'deviceId'
->;
-
+// Nothing checks what the server sends, so it has types and no schemas
 export type ServerMessage =
-  | { type: 'hello'; fleet: Fleet; boards: Board[]; limits: Limits }
+  | { type: 'hello'; fleet: Fleet; boards: Board[] }
   | { type: 'fleet'; fleet: Fleet }
   | { type: 'boards'; boards: Board[] }
   | { type: 'result'; requestId: number; board: Board }

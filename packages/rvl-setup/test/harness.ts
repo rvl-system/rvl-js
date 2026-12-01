@@ -52,10 +52,6 @@ const fake = vi.hoisted(() => {
 });
 
 vi.mock('rvl-node', () => ({
-  MAX_PIXEL_COUNT: 300,
-  NUM_CHANNELS: 8,
-  NICKNAME_LENGTH: 16,
-  MAX_CURRENT_LIMIT: 65535,
   init: (options: { networkInterface: string }): void => {
     fake.networkInterface = options.networkInterface;
   },

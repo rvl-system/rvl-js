@@ -8,11 +8,14 @@ Breaking changes:
 
 - The entry point exports only what another package in the workspace imports. These left it, each to return with its first importer: `setOff` and `getEarliestStartFrame`; `getAnimationClock`, `toAnimationClock`, `toLocalTime` and `subtractFrames`; `createSolidColorAnimation`, `createMovingAnimation`, `createPulsingAnimation`, `createRainbowAnimation` and `createSimpleWaveParameters`; and the types `AnimationColorParameters`, `ColorOrder`, `NodeCapabilities`, `NodeConfiguration` and `SceneOptions`
 - Removed `createAnimationParameters`. Parameters with fewer than four layers are padded with empty ones when they are sent, so nothing needs it
+- The entry point exports no constants. `FRAME_PERIOD` and `NICKNAME_LENGTH` moved to the `rvl-node/constants` entry point, below. `MAX_PIXEL_COUNT` and `NUM_CHANNELS` are gone, and `PROPERTY_RANGES` gives the ranges they bounded
+- `configureNode` sends one value at a time for a board's property. A call made while another for the same board and property is in flight is held until that one settles. A newer call replaces a held one, whose value is then never sent, and all of them settle as the last one sent does
 
 New:
 
-- Added `currentLimit` to `NodeConfiguration`, `NodeCapabilities` and `NodeStatus`. It is the continuous rating in mA of what feeds a board's strip, and the board scales its brightness down on any frame that would draw more. `configureNode` sets it, from 1 to `MAX_CURRENT_LIMIT`, and boards default to 1500
-- Added `MAX_CURRENT_LIMIT`, 65535, the largest value the current limit's 16-bit field on the wire holds
+- Added `currentLimit` to `NodeConfiguration`, `NodeCapabilities` and `NodeStatus`. It is the continuous rating in mA of what feeds a board's strip, and the board scales its brightness down on any frame that would draw more. `configureNode` sets it, from 1 to 65535, the largest value its 16-bit field on the wire holds, and boards default to 1500
+- Added the `rvl-node/constants` entry point, which loads none of Node's modules, so a page can import it. It exports `COLOR_ORDERS`, `FRAME_PERIOD`, `NICKNAME_LENGTH`, `PROPERTY_RANGES` and `SCENE_LEAD_FRAMES`
+- Added `PROPERTY_RANGES`, the least and the most a board takes for each numeric property, and `COLOR_ORDERS`, the color orders a board takes
 - Added `SCENE_LEAD_FRAMES`, 5, how far ahead of the current frame a scene with no start of its own begins
 - Added the `deviceIdChanged` event, emitted when a connected node's device ID changes to another one. A listener reads the new ID with `getDeviceId`
 

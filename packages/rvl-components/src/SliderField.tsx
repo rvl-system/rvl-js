@@ -2,37 +2,37 @@ import { Group, Input, Loader, Slider } from '@mantine/core';
 import { useThrottledCallback } from '@mantine/hooks';
 import { useRef, useState } from 'react';
 
-import { useConfigure } from './useConfigure.ts';
+import { useAction } from './useAction.ts';
 
 const SEND_INTERVAL = 1000;
 
 type Props = {
-  deviceId: number;
-  property: 'brightness' | 'statusLedBrightness';
   label: string;
+  range: { min: number; max: number };
   value: number;
-  disabled: boolean;
-  description: string | undefined;
+  save: (value: number) => Promise<unknown>;
+  disabled?: boolean;
+  description?: string;
 };
 
-export function LevelSlider({
-  deviceId,
-  property,
+export function SliderField({
   label,
+  range: { min, max },
   value,
+  save,
   disabled,
   description,
 }: Props) {
-  const { pending, error, configure } = useConfigure(deviceId);
+  const { pending, error, run } = useAction(save);
   const [draft, setDraft] = useState<number>();
   const [dragging, setDragging] = useState(false);
   const lastSent = useRef<number>(undefined);
-  const send = (level: number) => {
-    if (level === lastSent.current) {
+  const send = (position: number) => {
+    if (position === lastSent.current) {
       return;
     }
-    lastSent.current = level;
-    void configure({ property, value: level });
+    lastSent.current = position;
+    void run(position);
   };
   const sendThrottled = useThrottledCallback(send, SEND_INTERVAL);
   const shown = (dragging || pending) && draft !== undefined ? draft : value;
@@ -48,22 +48,22 @@ export function LevelSlider({
       error={error}
     >
       <Slider
-        min={0}
-        max={255}
+        min={min}
+        max={max}
         value={shown}
         disabled={disabled}
-        onChange={(level) => {
+        onChange={(position) => {
           if (!dragging) {
             // A new drag sends its first value even if it was the last sent
             lastSent.current = undefined;
           }
-          setDraft(level);
+          setDraft(position);
           setDragging(true);
-          sendThrottled(level);
+          sendThrottled(position);
         }}
-        onChangeEnd={(level) => {
+        onChangeEnd={(position) => {
           setDragging(false);
-          send(level);
+          send(position);
         }}
       />
     </Input.Wrapper>

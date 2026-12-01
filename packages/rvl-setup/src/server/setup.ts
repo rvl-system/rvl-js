@@ -1,18 +1,12 @@
 import { type WebSocket as Socket } from '@fastify/websocket';
 import { type FastifyInstance } from 'fastify';
-import {
-  MAX_CURRENT_LIMIT,
-  MAX_PIXEL_COUNT,
-  NICKNAME_LENGTH,
-  NUM_CHANNELS,
-} from 'rvl-node';
+import { Compile } from 'typebox/compile';
 
 import {
   type Board,
   type ClientMessage,
-  isColorOrder,
-  isProperty,
-  type Limits,
+  ClientMessageSchema,
+  NumberedMessageSchema,
   type ServerMessage,
   SOCKET_PATH,
 } from '../common/messages.ts';
@@ -35,12 +29,8 @@ type SetupOptions = {
 
 const clients = new Set<Socket>();
 
-const LIMITS: Limits = {
-  maxPixelCount: MAX_PIXEL_COUNT,
-  numChannels: NUM_CHANNELS,
-  nicknameLength: NICKNAME_LENGTH,
-  maxCurrentLimit: MAX_CURRENT_LIMIT,
-};
+const clientMessageValidator = Compile(ClientMessageSchema);
+const numberedMessageValidator = Compile(NumberedMessageSchema);
 
 function send(socket: Socket, message: ServerMessage): void {
   if (socket.readyState === socket.OPEN) {
@@ -68,70 +58,12 @@ function readText(data: Buffer | ArrayBuffer | Buffer[]): string {
   return data.toString();
 }
 
-function isInteger(value: unknown): value is number {
-  return typeof value === 'number' && Number.isInteger(value);
-}
-
-// rvl-node checks the ranges
-function parseConfigure(
-  requestId: number,
-  deviceId: number,
-  property: unknown,
-  value: unknown
-): ClientMessage | undefined {
-  if (!isProperty(property)) {
-    return undefined;
-  }
-  switch (property) {
-    case 'channel':
-    case 'brightness':
-    case 'pixelCount':
-    case 'statusLedBrightness':
-    case 'currentLimit':
-      return isInteger(value)
-        ? { type: 'configure', requestId, deviceId, property, value }
-        : undefined;
-    case 'colorOrder':
-      return isColorOrder(value)
-        ? { type: 'configure', requestId, deviceId, property, value }
-        : undefined;
-    case 'nickname':
-      return typeof value === 'string'
-        ? { type: 'configure', requestId, deviceId, property, value }
-        : undefined;
-  }
-}
-
-function parseClientMessage(text: string): ClientMessage | undefined {
-  let parsed: unknown;
+function parseJson(text: string): unknown {
   try {
-    parsed = JSON.parse(text);
+    return JSON.parse(text);
   } catch {
     return undefined;
   }
-  if (
-    typeof parsed !== 'object' ||
-    parsed === null ||
-    !('type' in parsed) ||
-    !('requestId' in parsed) ||
-    !('deviceId' in parsed) ||
-    !isInteger(parsed.requestId) ||
-    !isInteger(parsed.deviceId)
-  ) {
-    return undefined;
-  }
-  const { requestId, deviceId } = parsed;
-  if (parsed.type === 'identify') {
-    return { type: 'identify', requestId, deviceId };
-  }
-  if (
-    parsed.type === 'configure' &&
-    'property' in parsed &&
-    'value' in parsed
-  ) {
-    return parseConfigure(requestId, deviceId, parsed.property, parsed.value);
-  }
-  return undefined;
 }
 
 async function handleRequest(
@@ -154,21 +86,28 @@ async function handleRequest(
   }
 }
 
+// A request that fails its schema is still answered when its number can be
+// read, so the page isn't left waiting
+function handleMessage(socket: Socket, message: unknown): void {
+  if (clientMessageValidator.Check(message)) {
+    void handleRequest(socket, message);
+    return;
+  }
+  console.warn('Got a message the server does not understand');
+  if (numberedMessageValidator.Check(message)) {
+    send(socket, {
+      type: 'result',
+      requestId: message.requestId,
+      error: 'The server does not understand the request',
+    });
+  }
+}
+
 function onSocketOpen(socket: Socket): void {
   clients.add(socket);
-  send(socket, {
-    type: 'hello',
-    fleet: getFleet(),
-    boards: getBoards(),
-    limits: LIMITS,
-  });
+  send(socket, { type: 'hello', fleet: getFleet(), boards: getBoards() });
   socket.on('message', (data, isBinary) => {
-    const message = isBinary ? undefined : parseClientMessage(readText(data));
-    if (message === undefined) {
-      console.warn('Ignoring a message the server does not understand');
-      return;
-    }
-    void handleRequest(socket, message);
+    handleMessage(socket, isBinary ? undefined : parseJson(readText(data)));
   });
   socket.on('close', () => {
     clients.delete(socket);

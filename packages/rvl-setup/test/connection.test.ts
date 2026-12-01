@@ -3,7 +3,6 @@ import { afterEach, expect, test, vi } from 'vitest';
 import {
   type Board,
   type Fleet,
-  type Limits,
   type ServerMessage,
 } from '../src/common/messages.ts';
 
@@ -59,12 +58,6 @@ class FakeWebSocket {
 }
 
 const ONLINE: Fleet = { interface: 'en0', connected: true, deviceId: 4 };
-const LIMITS: Limits = {
-  maxPixelCount: 300,
-  numChannels: 8,
-  nicknameLength: 16,
-  maxCurrentLimit: 65535,
-};
 
 function board(deviceId: number, overrides: Partial<Board> = {}): Board {
   return {
@@ -94,7 +87,6 @@ const HELLO: ServerMessage = {
   type: 'hello',
   fleet: ONLINE,
   boards: [board(2), board(3)],
-  limits: LIMITS,
 };
 
 // A fresh page: fake timers for the reconnect delay, the browser globals
@@ -140,12 +132,11 @@ test('connect opens the socket on the page host and tracks its state', async () 
   expect(store.get(state.socketAtom)).toBe('open');
 });
 
-test('hello fills the fleet, the limits and the roster', async () => {
+test('hello fills the fleet and the roster', async () => {
   const { state, store, socket } = await loadClient();
   socket().open();
   socket().receive(HELLO);
   expect(store.get(state.fleetAtom)).toEqual(ONLINE);
-  expect(store.get(state.limitsAtom)).toEqual(LIMITS);
   expect(store.get(state.boardIdsAtom)).toEqual([2, 3]);
   expect(store.get(state.boardFamily(2))).toEqual(board(2));
   expect(store.get(state.boardFamily(3))).toEqual(board(3));

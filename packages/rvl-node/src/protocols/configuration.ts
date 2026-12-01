@@ -2,12 +2,10 @@ import { AppendBuffer } from '../buffer.ts';
 import {
   COLOR_ORDERS,
   EVERY_DEVICE_ID,
-  MAX_CURRENT_LIMIT,
-  MAX_PIXEL_COUNT,
   NICKNAME_LENGTH,
-  NUM_CHANNELS,
   NUM_DEVICE_IDS,
   PROPERTIES,
+  PROPERTY_RANGES,
   RVLI_PACKET_TYPE_CONFIGURE,
   RVLI_PACKET_TYPE_IDENTIFY,
   RVLI_PACKET_TYPE_QUERY,
@@ -71,11 +69,10 @@ function checkDeviceId(deviceId: number): void {
 }
 
 function expectNumber(
-  property: keyof NodeConfiguration,
-  value: number | string,
-  min: number,
-  max: number
+  property: keyof typeof PROPERTY_RANGES,
+  value: number | string
 ): number {
+  const { min, max } = PROPERTY_RANGES[property];
   if (
     typeof value !== 'number' ||
     !Number.isInteger(value) ||
@@ -96,17 +93,13 @@ function appendPropertyValue(
 ): void {
   switch (property) {
     case 'channel':
-      packet.append8(expectNumber(property, value, 0, NUM_CHANNELS - 1));
-      break;
     case 'brightness':
     case 'statusLedBrightness':
-      packet.append8(expectNumber(property, value, 0, 255));
+      packet.append8(expectNumber(property, value));
       break;
     case 'pixelCount':
-      packet.append16(expectNumber(property, value, 1, MAX_PIXEL_COUNT));
-      break;
     case 'currentLimit':
-      packet.append16(expectNumber(property, value, 1, MAX_CURRENT_LIMIT));
+      packet.append16(expectNumber(property, value));
       break;
     case 'colorOrder': {
       const index = COLOR_ORDERS.findIndex((order) => order === value);
@@ -186,6 +179,46 @@ async function requestStatus(
   throw new Error(`Node ${deviceId} did not answer`);
 }
 
+type Request = () => Promise<NodeStatus>;
+
+type Slot = {
+  held: Request | undefined;
+  settled: PromiseWithResolvers<NodeStatus>;
+};
+
+const slots = new Map<string, Slot>();
+
+// A request is sent again a second after a lost reply. One in flight per slot
+// keeps that resend from landing after a newer value
+function sendOrHoldRequest(key: string, request: Request): Promise<NodeStatus> {
+  const slot = slots.get(key);
+  if (slot !== undefined) {
+    slot.held = request;
+    return slot.settled.promise;
+  }
+  const opened: Slot = { held: undefined, settled: Promise.withResolvers() };
+  slots.set(key, opened);
+  void sendUntilNoneHeld(key, opened, request);
+  return opened.settled.promise;
+}
+
+async function sendUntilNoneHeld(
+  key: string,
+  slot: Slot,
+  first: Request
+): Promise<void> {
+  let last: Promise<NodeStatus>;
+  let current: Request | undefined = first;
+  do {
+    last = current();
+    await Promise.allSettled([last]);
+    current = slot.held;
+    slot.held = undefined;
+  } while (current !== undefined);
+  slots.delete(key);
+  slot.settled.resolve(last);
+}
+
 async function collectStatuses(query: AppendBuffer): Promise<NodeStatus[]> {
   const statuses = new Map<number, NodeStatus>();
   const waiter: Waiter = {
@@ -215,7 +248,9 @@ export function getNodes(): Promise<NodeStatus[]> {
 // Sets one property on one board, and resolves with the board's status once
 // it has applied it: the status that carries the value, or, for a property
 // the board doesn't honor, its first status, which shows the property
-// unchanged
+// unchanged. A call made while another for the same board and property is in
+// flight is held until that one settles. A newer call replaces a held one,
+// and all of them settle as the last one sent does
 export function configureNode<P extends keyof NodeConfiguration>(
   deviceId: number,
   property: P,
@@ -225,16 +260,21 @@ export function configureNode<P extends keyof NodeConfiguration>(
   // Encoded first, so a bad value throws before the connection is looked at
   const valueBytes = new AppendBuffer();
   appendPropertyValue(valueBytes, property, value);
-  const packet = buildRequest(RVLI_PACKET_TYPE_CONFIGURE, deviceId);
-  packet.append8(PROPERTIES.indexOf(property));
-  packet.appendBytes(valueBytes.toBuffer());
-  return requestStatus(
-    deviceId,
-    packet,
-    (status) =>
-      status.deviceId === deviceId &&
-      (!status.capabilities[property] || status[property] === value)
-  );
+  assertConnected();
+  // Built when it goes out, so a held request is sent as whoever this node
+  // is by then, and rejects if the node has left the fleet
+  return sendOrHoldRequest(`${deviceId}:${property}`, async () => {
+    const packet = buildRequest(RVLI_PACKET_TYPE_CONFIGURE, deviceId);
+    packet.append8(PROPERTIES.indexOf(property));
+    packet.appendBytes(valueBytes.toBuffer());
+    return requestStatus(
+      deviceId,
+      packet,
+      (status) =>
+        status.deviceId === deviceId &&
+        (!status.capabilities[property] || status[property] === value)
+    );
+  });
 }
 
 // Flashes a board, strip and status LED, and resolves with its status

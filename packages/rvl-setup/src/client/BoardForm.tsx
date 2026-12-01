@@ -1,14 +1,30 @@
 import { Badge, Stack, TextInput } from '@mantine/core';
 import { useAtomValue } from 'jotai';
+import {
+  NumberField,
+  SelectField,
+  SliderField,
+  TextField,
+} from 'rvl-components';
+import {
+  COLOR_ORDERS,
+  NICKNAME_LENGTH,
+  PROPERTY_RANGES,
+} from 'rvl-node/constants';
 
-import { type Board, type Property } from '../common/messages.ts';
-import { ChannelSelect } from './ChannelSelect.tsx';
-import { ColorOrderSelect } from './ColorOrderSelect.tsx';
+import {
+  type Board,
+  type ConfigureFields,
+  type Property,
+} from '../common/messages.ts';
+import { configureBoard } from './connection.ts';
 import { IdentifyButton } from './IdentifyButton.tsx';
-import { LevelSlider } from './LevelSlider.tsx';
-import { NicknameField } from './NicknameField.tsx';
-import { NumberField } from './NumberField.tsx';
-import { limitsAtom, onlineAtom } from './state.ts';
+import { onlineAtom } from './state.ts';
+
+const CHANNELS = Array.from(
+  { length: PROPERTY_RANGES.channel.max - PROPERTY_RANGES.channel.min + 1 },
+  (_, index) => PROPERTY_RANGES.channel.min + index
+);
 
 // What a row says while the board honors its property
 function describeHonored(property: Property): string | undefined {
@@ -32,15 +48,15 @@ function describeMissing(property: Property): string {
 
 export function BoardForm({ board }: { board: Board }) {
   const online = useAtomValue(onlineAtom);
-  const { maxPixelCount, maxCurrentLimit } = useAtomValue(limitsAtom);
   const { deviceId, capabilities } = board;
   const makeRowProps = (property: Property) => ({
-    deviceId,
     disabled: !online || !capabilities[property],
     description: capabilities[property]
       ? describeHonored(property)
       : describeMissing(property),
   });
+  const configure = (fields: ConfigureFields) =>
+    configureBoard(deviceId, fields);
   return (
     <Stack>
       {!board.answering && (
@@ -49,39 +65,57 @@ export function BoardForm({ board }: { board: Board }) {
         </Badge>
       )}
       <TextInput label="Device ID" value={String(deviceId)} disabled />
-      <ChannelSelect value={board.channel} {...makeRowProps('channel')} />
-      <LevelSlider
-        property="brightness"
+      <SelectField
+        label="Channel"
+        options={CHANNELS}
+        value={board.channel}
+        save={(value) => configure({ property: 'channel', value })}
+        {...makeRowProps('channel')}
+      />
+      <SliderField
         label="Brightness"
+        range={PROPERTY_RANGES.brightness}
         value={board.brightness}
+        save={(value) => configure({ property: 'brightness', value })}
         {...makeRowProps('brightness')}
       />
       <NumberField
-        property="pixelCount"
         label="Pixel count"
-        max={maxPixelCount}
+        range={PROPERTY_RANGES.pixelCount}
         value={board.pixelCount}
+        save={(value) => configure({ property: 'pixelCount', value })}
         {...makeRowProps('pixelCount')}
       />
       <NumberField
-        property="currentLimit"
         label="Current limit"
-        max={maxCurrentLimit}
+        range={PROPERTY_RANGES.currentLimit}
         unit="mA"
         value={board.currentLimit}
+        save={(value) => configure({ property: 'currentLimit', value })}
         {...makeRowProps('currentLimit')}
       />
-      <ColorOrderSelect
+      <SelectField
+        label="Color order"
+        options={COLOR_ORDERS}
         value={board.colorOrder}
+        save={(value) => configure({ property: 'colorOrder', value })}
         {...makeRowProps('colorOrder')}
       />
-      <LevelSlider
-        property="statusLedBrightness"
+      <SliderField
         label="Status LED brightness"
+        range={PROPERTY_RANGES.statusLedBrightness}
         value={board.statusLedBrightness}
+        save={(value) => configure({ property: 'statusLedBrightness', value })}
         {...makeRowProps('statusLedBrightness')}
       />
-      <NicknameField value={board.nickname} {...makeRowProps('nickname')} />
+      <TextField
+        label="Nickname"
+        placeholder="unnamed"
+        maxLength={NICKNAME_LENGTH}
+        value={board.nickname}
+        save={(value) => configure({ property: 'nickname', value })}
+        {...makeRowProps('nickname')}
+      />
       <IdentifyButton deviceId={deviceId} />
     </Stack>
   );

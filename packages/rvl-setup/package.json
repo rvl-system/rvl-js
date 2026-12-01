@@ -25,18 +25,19 @@
   },
   "homepage": "https://github.com/rvl-system/rvl-js/tree/main/packages/rvl-setup#readme",
   "dependencies": {
-    "rvl-node": "*"
+    "rvl-node": "*",
+    "typebox": "^1.4.7"
   },
   "devDependencies": {
     "@fastify/websocket": "^11.3.6",
     "@mantine/core": "^9.7.4",
     "@mantine/hooks": "^9.7.4",
-    "@tabler/icons-react": "^3.50.0",
     "@types/react": "^19.3.0",
     "@types/ws": "^8.18.2",
     "fastify": "^5.12.8",
     "jotai": "^3.0.1",
     "jotai-family": "^1.1.0",
-    "react": "^19.3.1"
+    "react": "^19.3.1",
+    "rvl-components": "*"
   }
 }

@@ -1,0 +1,8 @@
+// A page imports this entry point, so nothing here may load Node's modules
+export {
+  COLOR_ORDERS,
+  FRAME_PERIOD,
+  NICKNAME_LENGTH,
+  PROPERTY_RANGES,
+  SCENE_LEAD_FRAMES,
+} from './config.ts';

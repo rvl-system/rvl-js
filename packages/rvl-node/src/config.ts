@@ -1,3 +1,5 @@
+// A page loads this module through rvl-node/constants, so nothing here may
+// load Node's modules
 import { type ColorOrder, type NodeConfiguration } from './types.ts';
 
 // These mirror src/rvl/config.hpp in rvl (github.com/rvl-system/rvl), in its
@@ -67,7 +69,16 @@ export const COLOR_ORDERS: readonly ColorOrder[] = [
 // LED_MAX_PIXELS in rvl-firmware's src/config.hpp, the size of a board's
 // strip buffers, kept in step by hand. Not on the wire: it is one constant
 // across the fleet
-export const MAX_PIXEL_COUNT = 300;
+const MAX_PIXEL_COUNT = 300;
 
 // The largest value the current limit's 16-bit field on the wire holds, in mA
-export const MAX_CURRENT_LIMIT = 65535;
+const MAX_CURRENT_LIMIT = 65535;
+
+// What a board takes for each numeric property
+export const PROPERTY_RANGES = {
+  channel: { min: 0, max: NUM_CHANNELS - 1 },
+  brightness: { min: 0, max: 255 },
+  pixelCount: { min: 1, max: MAX_PIXEL_COUNT },
+  statusLedBrightness: { min: 0, max: 255 },
+  currentLimit: { min: 1, max: MAX_CURRENT_LIMIT },
+} as const;

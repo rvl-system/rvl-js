@@ -7,13 +7,7 @@ import {
   type ServerMessage,
   SOCKET_PATH,
 } from '../common/messages.ts';
-import {
-  boardFamily,
-  boardIdsAtom,
-  fleetAtom,
-  limitsAtom,
-  socketAtom,
-} from './state.ts';
+import { boardFamily, boardIdsAtom, fleetAtom, socketAtom } from './state.ts';
 
 const RETRY_DELAY = 250;
 
@@ -92,7 +86,6 @@ function applyMessage(message: ServerMessage): void {
   switch (message.type) {
     case 'hello':
       store.set(fleetAtom, message.fleet);
-      store.set(limitsAtom, message.limits);
       setBoards(message.boards);
       break;
     case 'fleet':
