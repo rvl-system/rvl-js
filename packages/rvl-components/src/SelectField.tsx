@@ -6,6 +6,8 @@ type Props<Option extends string | number> = {
   label: string;
   options: readonly Option[];
   value: Option;
+  // An option's label. Without it an option shows as itself
+  formatOption?: (option: Option) => string;
   save: (value: Option) => Promise<unknown>;
   disabled?: boolean;
   description?: string;
@@ -15,6 +17,7 @@ export function SelectField<Option extends string | number>({
   label,
   options,
   value,
+  formatOption = String,
   save,
   disabled,
   description,
@@ -24,7 +27,10 @@ export function SelectField<Option extends string | number>({
     <NativeSelect
       label={label}
       description={description}
-      data={options.map((option) => String(option))}
+      data={options.map((option) => ({
+        value: String(option),
+        label: formatOption(option),
+      }))}
       value={String(value)}
       disabled={disabled}
       error={error}

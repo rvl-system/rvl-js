@@ -1,0 +1,95 @@
+import { notifications } from '@mantine/notifications';
+import { getDefaultStore } from 'jotai';
+
+import {
+  type ClientRequest,
+  type ServerMessage,
+  SOCKET_PATH,
+  type Theme,
+} from '../common/messages.ts';
+import { connectedAtom, stateAtom } from './state.ts';
+
+const RETRY_DELAY = 250;
+
+type Settlers = {
+  succeed: () => void;
+  // In the server's words when it answered, and in the request's otherwise
+  fail: (serverError?: string) => void;
+};
+
+const store = getDefaultStore();
+const pending = new Map<number, Settlers>();
+let socket: WebSocket | undefined;
+let nextRequestId = 1;
+
+function settleRequest(
+  message: Extract<ServerMessage, { type: 'result' }>
+): void {
+  const settlers = pending.get(message.requestId);
+  if (settlers === undefined) {
+    return;
+  }
+  pending.delete(message.requestId);
+  if ('error' in message) {
+    settlers.fail(message.error);
+  } else {
+    settlers.succeed();
+  }
+}
+
+function failPending(): void {
+  for (const settlers of pending.values()) {
+    settlers.fail();
+  }
+  pending.clear();
+}
+
+function applyMessage(message: ServerMessage): void {
+  if (message.type === 'state') {
+    store.set(stateAtom, message.state);
+  } else {
+    settleRequest(message);
+  }
+}
+
+export function connect(): void {
+  const protocol = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const opening = new WebSocket(
+    `${protocol}//${window.location.host}${SOCKET_PATH}`
+  );
+  socket = opening;
+  opening.addEventListener('open', () => {
+    store.set(connectedAtom, true);
+  });
+  opening.addEventListener('message', (event: MessageEvent<string>) => {
+    applyMessage(JSON.parse(event.data) as ServerMessage);
+  });
+  opening.addEventListener('close', () => {
+    store.set(connectedAtom, false);
+    failPending();
+    setTimeout(connect, RETRY_DELAY);
+  });
+}
+
+// Never rejects: a request that fails shows a notification, and resolves
+// once it has
+function sendRequest(message: ClientRequest, failure: string): Promise<void> {
+  return new Promise((resolve) => {
+    const fail = (serverError?: string) => {
+      notifications.show({ color: 'red', message: serverError ?? failure });
+      resolve();
+    };
+    if (socket?.readyState !== WebSocket.OPEN) {
+      fail();
+      return;
+    }
+    const requestId = nextRequestId;
+    nextRequestId += 1;
+    pending.set(requestId, { succeed: resolve, fail });
+    socket.send(JSON.stringify({ ...message, requestId }));
+  });
+}
+
+export function setTheme(theme: Theme): Promise<void> {
+  return sendRequest({ type: 'setTheme', theme }, 'Failed to set the theme');
+}
