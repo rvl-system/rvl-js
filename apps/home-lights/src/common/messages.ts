@@ -9,23 +9,25 @@ export const THEMES = ['auto', 'light', 'dark'] as const;
 
 export type Theme = (typeof THEMES)[number];
 
-export const ClientMessageSchema = Type.Object({
-  type: Type.Literal('setTheme'),
-  requestId: Type.Integer(),
-  theme: Type.Enum(THEMES),
-});
+const ClientRequestSchema = Type.Union([
+  Type.Object({ type: Type.Literal('setTheme'), theme: Type.Enum(THEMES) }),
+  Type.Object({ type: Type.Literal('rebootServer') }),
+]);
+
+export type ClientRequest = Type.Static<typeof ClientRequestSchema>;
 
 // Enough of a refused request to answer it
 export const NumberedMessageSchema = Type.Object({ requestId: Type.Integer() });
 
-export type ClientRequest = Omit<
-  Type.Static<typeof ClientMessageSchema>,
-  'requestId'
->;
+export const ClientMessageSchema = Type.Intersect([
+  ClientRequestSchema,
+  NumberedMessageSchema,
+]);
 
 export type Settings = { theme: Theme };
 
-export type State = { settings: Settings };
+// rvlEnabled is whether the server was started with an interface
+export type State = { settings: Settings; rvlEnabled: boolean };
 
 // Nothing checks what the server sends, so it has types and no schemas
 export type ServerMessage =

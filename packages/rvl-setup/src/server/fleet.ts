@@ -75,7 +75,27 @@ export async function configureBoard({
   property,
   value,
 }: ConfigureMessage): Promise<Board> {
+  if (property === 'nickname') {
+    refuseNicknameOfAnotherBoard(deviceId, value);
+  }
   return mergeBoard(await configureNode(deviceId, property, value));
+}
+
+// An empty nickname is none, which any number of boards can have
+function refuseNicknameOfAnotherBoard(
+  deviceId: number,
+  nickname: string
+): void {
+  if (nickname === '') {
+    return;
+  }
+  for (const { status } of roster.values()) {
+    if (status.deviceId !== deviceId && status.nickname === nickname) {
+      throw new Error(
+        `Board ${status.deviceId} is already named "${nickname}"`
+      );
+    }
+  }
 }
 
 function mergeBoard(status: NodeStatus): Board {

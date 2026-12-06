@@ -23,6 +23,7 @@ import { useEffect } from 'react';
 
 import { type Theme } from '../common/messages.ts';
 import { SettingsTab } from './SettingsTab.tsx';
+import { SetupTab } from './SetupTab.tsx';
 import { connectedAtom, stateAtom } from './state.ts';
 
 const CONNECTING = 'Connecting to server...';
@@ -119,6 +120,9 @@ export function App() {
           <Box pb={BOTTOM_INSET}>
             <Tabs.Panel value="settings">
               <SettingsTab settings={state.settings} />
+            </Tabs.Panel>
+            <Tabs.Panel value="setup">
+              <SetupTab rvlEnabled={state.rvlEnabled} />
             </Tabs.Panel>
           </Box>
         </AppShell.Main>

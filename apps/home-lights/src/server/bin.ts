@@ -8,6 +8,7 @@ const DEFAULT_PORT = 4981;
 const { values } = parseArgs({
   options: {
     port: { type: 'string', default: String(DEFAULT_PORT) },
+    interface: { type: 'string' },
     dev: { type: 'boolean', default: false },
   },
 });
@@ -18,8 +19,22 @@ if (!Number.isInteger(port) || port < 1 || port > 65535) {
   process.exit(1);
 }
 
+// Most likely a variable that wasn't read, which RVL off would hide
+if (values.interface?.trim() === '') {
+  console.error('--interface must name a network interface, got none');
+  process.exit(1);
+}
+
 try {
-  await startServer({ port, dev: values.dev });
+  await startServer({
+    port,
+    networkInterface: values.interface,
+    dev: values.dev,
+    onFleetError: (error) => {
+      console.error(error.message);
+      process.exit(1);
+    },
+  });
 } catch (error) {
   if (!(error instanceof Error)) {
     throw error;

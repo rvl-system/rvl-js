@@ -26,12 +26,14 @@
     "@fastify/static": "^10.1.8",
     "@fastify/websocket": "^11.3.6",
     "fastify": "^5.12.8",
+    "rvl-setup": "*",
     "typebox": "^1.4.7"
   },
   "devDependencies": {
     "@fastify/middie": "^9.3.6",
     "@mantine/core": "^9.7.4",
     "@mantine/hooks": "^9.7.4",
+    "@mantine/modals": "^9.7.4",
     "@mantine/notifications": "^9.7.4",
     "@tabler/icons-react": "^3.50.0",
     "@types/connect": "^3.4.38",

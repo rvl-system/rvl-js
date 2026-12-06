@@ -5,6 +5,7 @@ import { join } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
+import { startFleetAndSetup } from 'rvl-setup/server';
 import { Compile } from 'typebox/compile';
 
 import {
@@ -24,18 +25,22 @@ const INDEX_HTML = join(PACKAGE_DIR, 'src/client/index.html');
 
 type ServerOptions = {
   port: number;
+  // RVL is off without one
+  networkInterface: string | undefined;
   dev: boolean;
+  onFleetError: (error: Error) => void;
 };
 
 type Socket = fastifyWebsocket.WebSocket;
 
 const clients = new Set<Socket>();
+let rvlEnabled = false;
 
 const clientMessageValidator = Compile(ClientMessageSchema);
 const numberedMessageValidator = Compile(NumberedMessageSchema);
 
 function getState(): State {
-  return { settings: getSettings() };
+  return { settings: getSettings(), rvlEnabled };
 }
 
 function send(socket: Socket, message: ServerMessage): void {
@@ -69,6 +74,15 @@ function parseJson(text: string): unknown {
   }
 }
 
+// The answer is written before the exit, so the page doesn't show the reboot
+// as a failed request. Nothing here starts the app again: systemd does
+function answerThenExit(socket: Socket, requestId: number): void {
+  const answer: ServerMessage = { type: 'result', requestId };
+  socket.send(JSON.stringify(answer), () => {
+    process.exit(0);
+  });
+}
+
 // A handler runs to its end before the next message is read, so requests
 // are handled one at a time. A request that fails its schema is still
 // answered when its number can be read, so the page isn't left waiting
@@ -85,6 +99,10 @@ function handleMessage(socket: Socket, message: unknown): void {
     return;
   }
   const { requestId } = message;
+  if (message.type === 'rebootServer') {
+    answerThenExit(socket, requestId);
+    return;
+  }
   try {
     setTheme(message.theme);
   } catch (error) {
@@ -136,7 +154,9 @@ async function serveDevClient(server: FastifyInstance): Promise<void> {
 
 export async function startServer({
   port,
+  networkInterface,
   dev,
+  onFleetError,
 }: ServerOptions): Promise<FastifyInstance> {
   openDatabase();
   const server = Fastify({ logger: false });
@@ -152,6 +172,17 @@ export async function startServer({
       clients.delete(socket);
     });
   });
+  if (networkInterface !== undefined) {
+    rvlEnabled = true;
+    startFleetAndSetup({
+      server,
+      networkInterface,
+      onFleetError,
+      onBoardsChange: () => {
+        // Nothing here uses the boards yet
+      },
+    });
+  }
   await server.listen({ port, host: '0.0.0.0' });
   return server;
 }
