@@ -1,0 +1,25 @@
+{
+  "name": "rvl-color",
+  "version": "1.0.0",
+  "description": "What a color is in RVL's apps, and how one is converted",
+  "type": "module",
+  "private": true,
+  "exports": {
+    ".": "./src/index.ts"
+  },
+  "scripts": {
+    "typecheck": "tsc",
+    "lint": "eslint --report-unused-disable-directives \"**/*.{ts,tsx,mts,js,jsx,mjs}\""
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/rvl-system/rvl-js.git",
+    "directory": "packages/rvl-color"
+  },
+  "author": "Bryan Hughes <bryan@nebri.us>",
+  "license": "GPL-3.0",
+  "bugs": {
+    "url": "https://github.com/rvl-system/rvl-js/issues"
+  },
+  "homepage": "https://github.com/rvl-system/rvl-js/tree/main/packages/rvl-color"
+}

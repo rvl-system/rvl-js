@@ -23,6 +23,7 @@ import { useEffect } from 'react';
 
 import { type Theme } from '../common/messages.ts';
 import { LightsTab } from './LightsTab.tsx';
+import { PatternsTab } from './PatternsTab.tsx';
 import { RvlBanners } from './RvlBanners.tsx';
 import { SettingsTab } from './SettingsTab.tsx';
 import { SetupTab } from './SetupTab.tsx';
@@ -123,6 +124,9 @@ export function App() {
         <AppShell.Main>
           <Box pb={BOTTOM_INSET}>
             <RvlBanners lights={state.lights} />
+            <Tabs.Panel value="patterns">
+              <PatternsTab patterns={state.patterns} />
+            </Tabs.Panel>
             <Tabs.Panel value="lights">
               <LightsTab lights={state.lights} />
             </Tabs.Panel>

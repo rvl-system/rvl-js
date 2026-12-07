@@ -3,7 +3,7 @@ import { IconTrash } from '@tabler/icons-react';
 
 import { type Light } from '../common/messages.ts';
 import { formatLightName } from '../common/rvlLights.ts';
-import { askToDeleteLights } from './askToDeleteLights.tsx';
+import { askToDelete } from './askToDelete.tsx';
 import { deleteLight } from './connection.ts';
 import { LightName } from './LightName.tsx';
 
@@ -21,7 +21,7 @@ function LightItem({ light }: { light: Light }) {
         color="gray"
         aria-label={`Delete ${formatLightName(light.name)}`}
         onClick={() => {
-          askToDeleteLights([light], () => {
+          askToDelete('light', [formatLightName(light.name)], () => {
             void deleteLight(light.id);
           });
         }}

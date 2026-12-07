@@ -11,7 +11,11 @@ const DATABASE_FILE = join(homedir(), '.homelights', 'db.sqlite');
 // aside before it runs, which nothing here does yet.
 //
 // A light's channel has no range check: a commit parks a light on a negative
-// one before giving it its new channel
+// one before giving it its new channel.
+//
+// AUTOINCREMENT, so an ID is never handed out twice. Without it the newest
+// row's ID goes to the next row once that row is deleted, and a drawer still
+// open on the old one would save over the new
 const STEPS = [
   `CREATE TABLE settings (
     id INTEGER PRIMARY KEY CHECK (id = 1),
@@ -20,10 +24,16 @@ const STEPS = [
   ) STRICT;
   INSERT INTO settings (id) VALUES (1);
   CREATE TABLE lights (
-    id INTEGER PRIMARY KEY,
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
     hardware_id TEXT NOT NULL UNIQUE,
     channel INTEGER NOT NULL UNIQUE,
     name TEXT NOT NULL
+  ) STRICT;
+  CREATE TABLE patterns (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE CHECK (name <> '' AND name = trim(name)),
+    type TEXT NOT NULL CHECK (type IN ('solid')),
+    fields TEXT NOT NULL CHECK (json_valid(fields))
   ) STRICT;`,
 ];
 
@@ -49,6 +59,29 @@ export function runInTransaction(
     opened.exec('COMMIT');
   } catch (error) {
     opened.exec('ROLLBACK');
+    throw error;
+  }
+}
+
+// SQLite's extended result code for a UNIQUE constraint that failed
+const UNIQUE_VIOLATION = 2067;
+
+// Runs a write to a table whose one unique value from a request is its name,
+// and turns the table's refusal of a taken one into the page's words
+export function refuseTakenName<Result>(
+  name: string,
+  write: () => Result
+): Result {
+  try {
+    return write();
+  } catch (error) {
+    if (
+      error instanceof Error &&
+      'errcode' in error &&
+      error.errcode === UNIQUE_VIOLATION
+    ) {
+      throw new Error(`"${name}" has already been taken`, { cause: error });
+    }
     throw error;
   }
 }

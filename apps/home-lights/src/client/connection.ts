@@ -8,6 +8,7 @@ import {
   SOCKET_PATH,
   type Theme,
 } from '../common/messages.ts';
+import { type PatternDraft } from '../common/patterns.ts';
 import { type Picks } from '../common/rvlLights.ts';
 import { connectedAtom, stateAtom } from './state.ts';
 
@@ -130,4 +131,28 @@ export function reconcileLights(picks: Picks): Promise<boolean> {
 
 export function deleteLight(id: number): Promise<boolean> {
   return sendRequest({ type: 'deleteLight', id }, 'Failed to delete the light');
+}
+
+export function createPattern(pattern: PatternDraft): Promise<boolean> {
+  return sendRequest(
+    { type: 'createPattern', pattern },
+    'Failed to create the pattern'
+  );
+}
+
+export function updatePattern(
+  id: number,
+  pattern: PatternDraft
+): Promise<boolean> {
+  return sendRequest(
+    { type: 'updatePattern', id, pattern },
+    'Failed to save the pattern'
+  );
+}
+
+export function deletePattern(id: number): Promise<boolean> {
+  return sendRequest(
+    { type: 'deletePattern', id },
+    'Failed to delete the pattern'
+  );
 }

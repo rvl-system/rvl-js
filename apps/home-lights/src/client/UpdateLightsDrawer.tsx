@@ -3,7 +3,6 @@ import {
   Box,
   Button,
   Checkbox,
-  Drawer,
   Group,
   Loader,
   Stack,
@@ -11,6 +10,7 @@ import {
 } from '@mantine/core';
 import { IconCheck } from '@tabler/icons-react';
 import { useState } from 'react';
+import { DrawerFooter, FormDrawer } from 'rvl-components';
 import { useFleetBoards } from 'rvl-setup/client';
 
 import { type Light } from '../common/messages.ts';
@@ -24,7 +24,7 @@ import {
   type Picks,
   planCommit,
 } from '../common/rvlLights.ts';
-import { askToDeleteLights } from './askToDeleteLights.tsx';
+import { askToDelete } from './askToDelete.tsx';
 import { reconcileLights } from './connection.ts';
 import { LightName } from './LightName.tsx';
 import { keepOfferedPicks, type LightRow, listRows } from './lightRows.ts';
@@ -170,9 +170,13 @@ function LightsForm({ lights, boards, onSaved }: FormProps) {
 
   function confirm(): void {
     if (commit.deleted.length > 0) {
-      askToDeleteLights(commit.deleted, () => {
-        void save();
-      });
+      askToDelete(
+        'light',
+        commit.deleted.map((light) => formatLightName(light.name)),
+        () => {
+          void save();
+        }
+      );
     } else {
       void save();
     }
@@ -193,17 +197,9 @@ function LightsForm({ lights, boards, onSaved }: FormProps) {
           />
         ))}
       </Stack>
-      {/* Stays at the bottom while the rows scroll behind it, with what makes
-          the result invalid, so a disabled button is never without its
-          reason. The margin takes back the drawer body's own padding */}
-      <Stack
-        pos="sticky"
-        bottom={0}
-        gap="xs"
-        py="md"
-        mb="calc(var(--mantine-spacing-md) * -1)"
-        bg="var(--mantine-color-body)"
-      >
+      {/* What makes the result invalid stays with the button, so a disabled
+          button is never without its reason */}
+      <DrawerFooter>
         {listSharedChannels(commit.result, boards).map((shared) => (
           <Text key={shared.channel} size="sm" c="red">
             {describeSharedChannel(shared)}
@@ -217,7 +213,7 @@ function LightsForm({ lights, boards, onSaved }: FormProps) {
         >
           {describeCommit(commit)}
         </Button>
-      </Stack>
+      </DrawerFooter>
     </>
   );
 }
@@ -257,20 +253,8 @@ export function UpdateLightsDrawer({
   }
 
   return (
-    <Drawer
-      opened={opened}
-      onClose={onClose}
-      position="right"
-      size="md"
-      title="Update Lights"
-      // The body fills what the title leaves, so the form's button can sit at
-      // the bottom of a short list too
-      styles={{
-        content: { display: 'flex', flexDirection: 'column' },
-        body: { flex: 1, display: 'flex', flexDirection: 'column' },
-      }}
-    >
+    <FormDrawer opened={opened} onClose={onClose} title="Update Lights">
       {renderBody()}
-    </Drawer>
+    </FormDrawer>
   );
 }

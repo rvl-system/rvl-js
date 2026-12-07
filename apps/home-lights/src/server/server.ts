@@ -23,6 +23,12 @@ import {
   reconcileLights,
   storeFleetBoards,
 } from './lights.ts';
+import {
+  createPattern,
+  deletePattern,
+  getPatterns,
+  updatePattern,
+} from './patterns.ts';
 import { getSettings, setTheme } from './settings.ts';
 
 const PACKAGE_DIR = join(import.meta.dirname, '../..');
@@ -47,7 +53,12 @@ const clientMessageValidator = Compile(ClientMessageSchema);
 const numberedMessageValidator = Compile(NumberedMessageSchema);
 
 function getState(): State {
-  return { settings: getSettings(), rvlEnabled, lights: getLights() };
+  return {
+    settings: getSettings(),
+    rvlEnabled,
+    lights: getLights(),
+    patterns: getPatterns(),
+  };
 }
 
 function send(socket: Socket, message: ServerMessage): void {
@@ -103,6 +114,15 @@ function applyRequest(
       break;
     case 'deleteLight':
       deleteLight(request.id);
+      break;
+    case 'createPattern':
+      createPattern(request.pattern);
+      break;
+    case 'updatePattern':
+      updatePattern(request.id, request.pattern);
+      break;
+    case 'deletePattern':
+      deletePattern(request.id);
       break;
   }
 }

@@ -2,6 +2,8 @@
 
 import { Type } from 'typebox';
 
+import { type Pattern, PatternDraftSchema } from './patterns.ts';
+
 export const SOCKET_PATH = '/ws';
 
 // Mantine's own names for a color scheme, so the page hands one over as it is
@@ -20,6 +22,16 @@ const ClientRequestSchema = Type.Union([
     deleteLightIds: Type.Array(Type.Integer()),
   }),
   Type.Object({ type: Type.Literal('deleteLight'), id: Type.Integer() }),
+  Type.Object({
+    type: Type.Literal('createPattern'),
+    pattern: PatternDraftSchema,
+  }),
+  Type.Object({
+    type: Type.Literal('updatePattern'),
+    id: Type.Integer(),
+    pattern: PatternDraftSchema,
+  }),
+  Type.Object({ type: Type.Literal('deletePattern'), id: Type.Integer() }),
 ]);
 
 export type ClientRequest = Type.Static<typeof ClientRequestSchema>;
@@ -44,11 +56,12 @@ export type Light = {
 };
 
 // rvlEnabled is whether the server was started with an interface. The lights
-// are in the order they were added
+// and the patterns are each in the order they were added
 export type State = {
   settings: Settings;
   rvlEnabled: boolean;
   lights: Light[];
+  patterns: Pattern[];
 };
 
 // Nothing checks what the server sends, so it has types and no schemas

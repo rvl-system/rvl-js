@@ -26,6 +26,7 @@
     "@fastify/static": "^11.0.0",
     "@fastify/websocket": "^11.3.6",
     "fastify": "^5.12.8",
+    "rvl-color": "*",
     "rvl-setup": "*",
     "typebox": "^1.4.7"
   },

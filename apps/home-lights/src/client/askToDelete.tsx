@@ -1,19 +1,17 @@
 import { Stack, Text } from '@mantine/core';
 import { openConfirmModal } from '@mantine/modals';
 
-import { type Light } from '../common/messages.ts';
-import { formatLightName } from '../common/rvlLights.ts';
-
-// The question before any delete of lights, one or several
-export function askToDeleteLights(
-  lights: Light[],
+// The question before any delete, of one thing or of several of one kind,
+// such as "light" or "pattern"
+export function askToDelete(
+  kind: string,
+  names: string[],
   onConfirm: () => void
 ): void {
-  const names = lights.map((light) => formatLightName(light.name));
-  const several = lights.length > 1;
+  const several = names.length > 1;
   openConfirmModal({
     title: several
-      ? `Delete ${lights.length} lights?`
+      ? `Delete ${names.length} ${kind}s?`
       : `Delete "${names[0]}"?`,
     children: (
       <Stack gap="xs">
@@ -22,7 +20,7 @@ export function askToDeleteLights(
       </Stack>
     ),
     labels: {
-      confirm: several ? `Delete ${lights.length} lights` : 'Delete light',
+      confirm: several ? `Delete ${names.length} ${kind}s` : `Delete ${kind}`,
       cancel: 'Cancel',
     },
     confirmProps: { color: 'red' },
