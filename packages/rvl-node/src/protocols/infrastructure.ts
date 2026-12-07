@@ -28,7 +28,7 @@ const HEADER_LENGTH = 8;
 const ID_REPLY_PACKET_LENGTH = HEADER_LENGTH + 2;
 const REFERENCE_PACKET_LENGTH = HEADER_LENGTH + 6;
 const OBSERVATION_PACKET_LENGTH = HEADER_LENGTH + 8;
-const STATUS_PACKET_LENGTH = HEADER_LENGTH + 25;
+const STATUS_PACKET_LENGTH = HEADER_LENGTH + 31;
 
 type InfrastructureMessage =
   | { type: 'idReply'; source: number; deviceId: number }
@@ -65,6 +65,10 @@ function decodeCapabilities(bits: number): NodeCapabilities {
   };
 }
 
+function formatHardwareId(bytes: Buffer): string {
+  return [...bytes].map((byte) => byte.toString(16).padStart(2, '0')).join(':');
+}
+
 function decodeStatus(message: Buffer, source: number): NodeStatus | undefined {
   const orderIndex = message[13];
   if (orderIndex >= COLOR_ORDERS.length) {
@@ -75,6 +79,7 @@ function decodeStatus(message: Buffer, source: number): NodeStatus | undefined {
   const nicknameEnd = nickname.indexOf('\0');
   return {
     deviceId: source,
+    hardwareId: formatHardwareId(message.subarray(33, 39)),
     capabilities: decodeCapabilities(message[8]),
     channel: message[9],
     brightness: message[10],

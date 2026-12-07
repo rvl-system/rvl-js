@@ -86,6 +86,7 @@ export function board(
 ): NodeStatus {
   return {
     deviceId,
+    hardwareId: `24:dc:c3:00:00:${deviceId.toString(16).padStart(2, '0')}`,
     capabilities: {
       channel: true,
       brightness: true,

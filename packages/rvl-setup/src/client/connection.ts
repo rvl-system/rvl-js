@@ -36,12 +36,12 @@ function isSameBoard(a: Board, b: Board): boolean {
   );
 }
 
-function haveSameIds(a: number[], b: number[]): boolean {
+function haveSameIds(a: string[], b: string[]): boolean {
   return a.length === b.length && a.every((id, index) => id === b[index]);
 }
 
 function setBoards(boards: Board[]): void {
-  const ids = boards.map((board) => board.deviceId);
+  const ids = boards.map((board) => board.hardwareId);
   for (const id of store.get(boardIdsAtom)) {
     if (!ids.includes(id)) {
       // A drawer open on it then says it has stopped answering
@@ -49,7 +49,7 @@ function setBoards(boards: Board[]): void {
     }
   }
   for (const board of boards) {
-    const boardAtom = boardFamily(board.deviceId);
+    const boardAtom = boardFamily(board.hardwareId);
     const current = store.get(boardAtom);
     if (current === undefined || !isSameBoard(current, board)) {
       store.set(boardAtom, board);
@@ -134,13 +134,13 @@ function request(message: ClientRequest): Promise<Board> {
   });
 }
 
-export function identifyBoard(deviceId: number): Promise<Board> {
-  return request({ type: 'identify', deviceId });
+export function identifyBoard(hardwareId: string): Promise<Board> {
+  return request({ type: 'identify', hardwareId });
 }
 
 export function configureBoard(
-  deviceId: number,
+  hardwareId: string,
   fields: ConfigureFields
 ): Promise<Board> {
-  return request({ type: 'configure', deviceId, ...fields });
+  return request({ type: 'configure', hardwareId, ...fields });
 }

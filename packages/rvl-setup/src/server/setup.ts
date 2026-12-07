@@ -73,7 +73,7 @@ async function handleRequest(
   try {
     const board =
       message.type === 'identify'
-        ? await identifyBoard(message.deviceId)
+        ? await identifyBoard(message.hardwareId)
         : await configureBoard(message);
     send(socket, { type: 'result', requestId: message.requestId, board });
   } catch (error) {

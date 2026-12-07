@@ -59,9 +59,14 @@ class FakeWebSocket {
 
 const ONLINE: Fleet = { interface: 'en0', connected: true, deviceId: 4 };
 
+function buildHardwareId(deviceId: number): string {
+  return `24:dc:c3:00:00:${deviceId.toString(16).padStart(2, '0')}`;
+}
+
 function board(deviceId: number, overrides: Partial<Board> = {}): Board {
   return {
     deviceId,
+    hardwareId: buildHardwareId(deviceId),
     capabilities: {
       channel: true,
       brightness: true,
@@ -137,26 +142,40 @@ test('hello fills the fleet and the roster', async () => {
   socket().open();
   socket().receive(HELLO);
   expect(store.get(state.fleetAtom)).toEqual(ONLINE);
-  expect(store.get(state.boardIdsAtom)).toEqual([2, 3]);
-  expect(store.get(state.boardFamily(2))).toEqual(board(2));
-  expect(store.get(state.boardFamily(3))).toEqual(board(3));
+  expect(store.get(state.boardIdsAtom)).toEqual([
+    buildHardwareId(2),
+    buildHardwareId(3),
+  ]);
+  expect(store.get(state.boardFamily(buildHardwareId(2)))).toEqual(board(2));
+  expect(store.get(state.boardFamily(buildHardwareId(3)))).toEqual(board(3));
 });
 
 test('a boards message replaces only the boards that changed', async () => {
   const { state, store, socket } = await loadClient();
   socket().open();
   socket().receive(HELLO);
-  const held = store.get(state.boardFamily(2));
+  const held = store.get(state.boardFamily(buildHardwareId(2)));
   const ids = store.get(state.boardIdsAtom);
   socket().receive({
     type: 'boards',
     boards: [board(2), board(3, { nickname: 'Right' })],
   });
-  expect(store.get(state.boardFamily(2))).toBe(held);
-  expect(store.get(state.boardFamily(3))).toEqual(
+  expect(store.get(state.boardFamily(buildHardwareId(2)))).toBe(held);
+  expect(store.get(state.boardFamily(buildHardwareId(3)))).toEqual(
     board(3, { nickname: 'Right' })
   );
   expect(store.get(state.boardIdsAtom)).toBe(ids);
+});
+
+test('a board whose device ID changes keeps its key and its place', async () => {
+  const { state, store, socket } = await loadClient();
+  socket().open();
+  socket().receive(HELLO);
+  const ids = store.get(state.boardIdsAtom);
+  const moved = board(7, { hardwareId: buildHardwareId(2) });
+  socket().receive({ type: 'boards', boards: [moved, board(3)] });
+  expect(store.get(state.boardIdsAtom)).toBe(ids);
+  expect(store.get(state.boardFamily(buildHardwareId(2)))).toEqual(moved);
 });
 
 test('a board that leaves the roster is cleared and its ID dropped', async () => {
@@ -164,8 +183,8 @@ test('a board that leaves the roster is cleared and its ID dropped', async () =>
   socket().open();
   socket().receive(HELLO);
   socket().receive({ type: 'boards', boards: [board(3)] });
-  expect(store.get(state.boardFamily(2))).toBeUndefined();
-  expect(store.get(state.boardIdsAtom)).toEqual([3]);
+  expect(store.get(state.boardFamily(buildHardwareId(2)))).toBeUndefined();
+  expect(store.get(state.boardIdsAtom)).toEqual([buildHardwareId(3)]);
 });
 
 test('a fleet message updates the fleet', async () => {
@@ -180,20 +199,20 @@ test('a fleet message updates the fleet', async () => {
 test('identify sends a numbered request and settles on its result', async () => {
   const { connection, socket } = await loadClient();
   socket().open();
-  const first = connection.identifyBoard(2);
-  const second = connection.identifyBoard(3);
+  const first = connection.identifyBoard(buildHardwareId(2));
+  const second = connection.identifyBoard(buildHardwareId(3));
   expect(socket().sent.map((text) => JSON.parse(text) as unknown)).toEqual([
-    { type: 'identify', deviceId: 2, requestId: 1 },
-    { type: 'identify', deviceId: 3, requestId: 2 },
+    { type: 'identify', hardwareId: buildHardwareId(2), requestId: 1 },
+    { type: 'identify', hardwareId: buildHardwareId(3), requestId: 2 },
   ]);
   socket().receive({ type: 'result', requestId: 99, board: board(9) });
   socket().receive({ type: 'result', requestId: 2, board: board(3) });
   await expect(second).resolves.toEqual(board(3));
-  const rejection = expect(first).rejects.toThrow('Node 2 did not answer');
+  const rejection = expect(first).rejects.toThrow('The board did not answer');
   socket().receive({
     type: 'result',
     requestId: 1,
-    error: 'Node 2 did not answer',
+    error: 'The board did not answer',
   });
   await rejection;
 });
@@ -201,10 +220,13 @@ test('identify sends a numbered request and settles on its result', async () => 
 test('configure sends the property and its value', async () => {
   const { connection, socket } = await loadClient();
   socket().open();
-  void connection.configureBoard(2, { property: 'nickname', value: 'x' });
+  void connection.configureBoard(buildHardwareId(2), {
+    property: 'nickname',
+    value: 'x',
+  });
   expect(JSON.parse(socket().sent[0]) as unknown).toEqual({
     type: 'configure',
-    deviceId: 2,
+    hardwareId: buildHardwareId(2),
     property: 'nickname',
     value: 'x',
     requestId: 1,
@@ -213,7 +235,7 @@ test('configure sends the property and its value', async () => {
 
 test('a request before the socket opens rejects and sends nothing', async () => {
   const { connection, socket } = await loadClient();
-  await expect(connection.identifyBoard(2)).rejects.toThrow(
+  await expect(connection.identifyBoard(buildHardwareId(2))).rejects.toThrow(
     'Not connected to the server'
   );
   expect(socket().sent).toHaveLength(0);
@@ -223,7 +245,7 @@ test('a close rejects what is pending and reconnects after 250 ms', async () => 
   const { connection, state, store, socket } = await loadClient();
   socket().open();
   socket().receive(HELLO);
-  const pending = connection.identifyBoard(2);
+  const pending = connection.identifyBoard(buildHardwareId(2));
   const rejection = expect(pending).rejects.toThrow(
     'Disconnected from the server'
   );
@@ -236,7 +258,7 @@ test('a close rejects what is pending and reconnects after 250 ms', async () => 
   expect(store.get(state.socketAtom)).toBe('connecting');
   socket().open();
   socket().receive({ ...HELLO, boards: [board(5)] });
-  expect(store.get(state.boardIdsAtom)).toEqual([5]);
-  expect(store.get(state.boardFamily(2))).toBeUndefined();
-  expect(store.get(state.boardFamily(5))).toEqual(board(5));
+  expect(store.get(state.boardIdsAtom)).toEqual([buildHardwareId(5)]);
+  expect(store.get(state.boardFamily(buildHardwareId(2)))).toBeUndefined();
+  expect(store.get(state.boardFamily(buildHardwareId(5)))).toEqual(board(5));
 });

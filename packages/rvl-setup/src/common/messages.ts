@@ -29,7 +29,7 @@ function buildConfigureSchema<P extends Property>(property: P) {
   return Type.Object({
     type: Type.Literal('configure'),
     requestId: Type.Integer(),
-    deviceId: Type.Integer(),
+    hardwareId: Type.String(),
     property: Type.Literal(property),
     value: BoardPropertiesSchema.properties[property],
   });
@@ -51,7 +51,7 @@ export const ClientMessageSchema = Type.Union([
   Type.Object({
     type: Type.Literal('identify'),
     requestId: Type.Integer(),
-    deviceId: Type.Integer(),
+    hardwareId: Type.String(),
   }),
   ConfigureMessageSchema,
 ]);
@@ -69,11 +69,12 @@ export type ClientRequest = DistributiveOmit<ClientMessage, 'requestId'>;
 
 export type ConfigureFields = DistributiveOmit<
   ConfigureMessage,
-  'type' | 'requestId' | 'deviceId'
+  'type' | 'requestId' | 'hardwareId'
 >;
 
 export type Board = BoardProperties & {
   deviceId: number;
+  hardwareId: string;
   capabilities: { [P in Property]: boolean };
   answering: boolean;
 };

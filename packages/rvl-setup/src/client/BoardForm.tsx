@@ -48,7 +48,7 @@ function describeMissing(property: Property): string {
 
 export function BoardForm({ board }: { board: Board }) {
   const online = useAtomValue(onlineAtom);
-  const { deviceId, capabilities } = board;
+  const { deviceId, hardwareId, capabilities } = board;
   const makeRowProps = (property: Property) => ({
     disabled: !online || !capabilities[property],
     description: capabilities[property]
@@ -56,7 +56,7 @@ export function BoardForm({ board }: { board: Board }) {
       : describeMissing(property),
   });
   const configure = (fields: ConfigureFields) =>
-    configureBoard(deviceId, fields);
+    configureBoard(hardwareId, fields);
   return (
     <Stack>
       {!board.answering && (
@@ -64,7 +64,8 @@ export function BoardForm({ board }: { board: Board }) {
           Not answering
         </Badge>
       )}
-      <TextInput label="Device ID" value={String(deviceId)} disabled />
+      <TextInput label="Current ID" value={String(deviceId)} disabled />
+      <TextInput label="Hardware ID" value={hardwareId} disabled />
       <SelectField
         label="Channel"
         options={CHANNELS}
@@ -116,7 +117,7 @@ export function BoardForm({ board }: { board: Board }) {
         save={(value) => configure({ property: 'nickname', value })}
         {...makeRowProps('nickname')}
       />
-      <IdentifyButton deviceId={deviceId} />
+      <IdentifyButton hardwareId={hardwareId} />
     </Stack>
   );
 }

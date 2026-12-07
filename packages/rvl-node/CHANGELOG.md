@@ -2,7 +2,7 @@
 
 RVL Node now lives in the [rvl-js](https://github.com/rvl-system/rvl-js) workspace, where the other packages run it from its TypeScript source. It is not published to npm past 9.0.0.
 
-These changes need firmware from the same change: a board's status packet is 33 bytes, with the current limit after the nickname. Against older firmware RVL Node drops every board's status, so `getNodes` lists nothing and `configureNode` and `identifyNode` reject.
+These changes need firmware from the same change: a board's status packet is 39 bytes, with the current limit after the nickname and the hardware ID after that. Against older firmware RVL Node drops every board's status, so `getNodes` lists nothing and `configureNode` and `identifyNode` reject.
 
 Breaking changes:
 
@@ -18,12 +18,14 @@ New:
 - Added `PROPERTY_RANGES`, the least and the most a board takes for each numeric property, and `COLOR_ORDERS`, the color orders a board takes
 - Added `SCENE_LEAD_FRAMES`, 5, how far ahead of the current frame a scene with no start of its own begins
 - Added the `deviceIdChanged` event, emitted when a connected node's device ID changes to another one. A listener reads the new ID with `getDeviceId`
+- Added `hardwareId` to a node's status, the board's factory MAC address as a string such as `24:dc:c3:a1:b2:f4`. No setting and no reflash changes it, where a `deviceId` follows the board's network address
 
 Other changes:
 
 - The device ID is asked for again every 10 s, so an address that changes while the interface keeps one is followed. A coordinator from before the change logs each of these requests
 - A coordinator that has stopped answering a node holding a device ID is warned about every 10 s
 - The shortest `fadeFrames` is now 6, about 0.2 s, down from 16. Firmware from before the change raises a shorter fade back to 16
+- A request no board answers rejects with "The board did not answer". It named the device ID, which its caller already holds
 
 ## 9.0.0 (2026-11-01)
 

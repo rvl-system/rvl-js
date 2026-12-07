@@ -165,7 +165,6 @@ function waitForStatus(
 }
 
 async function requestStatus(
-  deviceId: number,
   packet: AppendBuffer,
   accepts: (status: NodeStatus) => boolean
 ): Promise<NodeStatus> {
@@ -176,7 +175,7 @@ async function requestStatus(
       return status;
     }
   }
-  throw new Error(`Node ${deviceId} did not answer`);
+  throw new Error('The board did not answer');
 }
 
 type Request = () => Promise<NodeStatus>;
@@ -268,7 +267,6 @@ export function configureNode<P extends keyof NodeConfiguration>(
     packet.append8(PROPERTIES.indexOf(property));
     packet.appendBytes(valueBytes.toBuffer());
     return requestStatus(
-      deviceId,
       packet,
       (status) =>
         status.deviceId === deviceId &&
@@ -281,7 +279,6 @@ export function configureNode<P extends keyof NodeConfiguration>(
 export function identifyNode(deviceId: number): Promise<NodeStatus> {
   checkDeviceId(deviceId);
   return requestStatus(
-    deviceId,
     buildRequest(RVLI_PACKET_TYPE_IDENTIFY, deviceId),
     (status) => status.deviceId === deviceId
   );

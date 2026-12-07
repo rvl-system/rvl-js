@@ -1,4 +1,4 @@
-import { Badge, Card, Group, Text, UnstyledButton } from '@mantine/core';
+import { Badge, Card, Group, UnstyledButton } from '@mantine/core';
 import { useAtomValue } from 'jotai';
 
 import { BoardName } from './BoardName.tsx';
@@ -6,12 +6,12 @@ import { IdentifyButton } from './IdentifyButton.tsx';
 import { boardFamily } from './state.ts';
 
 type Props = {
-  deviceId: number;
-  onOpen: (deviceId: number) => void;
+  hardwareId: string;
+  onOpen: (hardwareId: string) => void;
 };
 
-export function BoardTile({ deviceId, onOpen }: Props) {
-  const board = useAtomValue(boardFamily(deviceId));
+export function BoardTile({ hardwareId, onOpen }: Props) {
+  const board = useAtomValue(boardFamily(hardwareId));
   if (board === undefined) {
     return null;
   }
@@ -24,23 +24,18 @@ export function BoardTile({ deviceId, onOpen }: Props) {
       <Group justify="space-between" wrap="nowrap">
         <UnstyledButton
           onClick={() => {
-            onOpen(deviceId);
+            onOpen(hardwareId);
           }}
           style={{ flex: 1, minWidth: 0 }}
         >
           <BoardName board={board} />
-          <Group gap="xs">
-            <Text size="sm" c="dimmed">
-              ID {deviceId}
-            </Text>
-            {!board.answering && (
-              <Badge color="gray" size="sm">
-                Not answering
-              </Badge>
-            )}
-          </Group>
+          {!board.answering && (
+            <Badge color="gray" size="sm">
+              Not answering
+            </Badge>
+          )}
         </UnstyledButton>
-        <IdentifyButton deviceId={deviceId} />
+        <IdentifyButton hardwareId={hardwareId} />
       </Group>
     </Card>
   );

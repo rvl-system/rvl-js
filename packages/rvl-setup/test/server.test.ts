@@ -96,6 +96,28 @@ test('boards are listed every 5 s, dropped after three misses and taken back', a
   });
 });
 
+test('a board that answers under a new device ID stays one board', async () => {
+  const client = await connectListed();
+  await fleet.advance(5000);
+  const moved = board(7, { hardwareId: board(2).hardwareId });
+  await fleet.answer(fleet.calls('getNodes')[1], [moved, board(3)]);
+  expect(await client.next()).toEqual({
+    type: 'boards',
+    boards: [answering(moved), answering(board(3))],
+  });
+});
+
+test('a board that takes a device ID replaces the one that had it at once', async () => {
+  const client = await connectListed();
+  await fleet.advance(5000);
+  const newcomer = board(2, { hardwareId: '24:dc:c3:00:00:ff' });
+  await fleet.answer(fleet.calls('getNodes')[1], [newcomer, board(3)]);
+  expect(await client.next()).toEqual({
+    type: 'boards',
+    boards: [answering(board(3)), answering(newcomer)],
+  });
+});
+
 test('leaving the fleet stops the listing and rejoining resumes it', async () => {
   const client = await connectListed();
   await fleet.leave();
@@ -129,7 +151,11 @@ test('identify asks rvl-node and answers the requester after the roster', async 
   const client = await connectListed();
   const second = await fleet.connect();
   await second.next();
-  client.send({ type: 'identify', requestId: 7, deviceId: 2 });
+  client.send({
+    type: 'identify',
+    requestId: 7,
+    hardwareId: board(2).hardwareId,
+  });
   await fleet.flush();
   const [call] = fleet.calls('identifyNode');
   expect(call.args).toEqual([2]);
@@ -150,13 +176,20 @@ test('identify asks rvl-node and answers the requester after the roster', async 
 
 test('an identify the board does not answer is an error result alone', async () => {
   const client = await connectListed();
-  client.send({ type: 'identify', requestId: 8, deviceId: 2 });
+  client.send({
+    type: 'identify',
+    requestId: 8,
+    hardwareId: board(2).hardwareId,
+  });
   await fleet.flush();
-  await fleet.reject(fleet.calls('identifyNode')[0], 'Node 2 did not answer');
+  await fleet.reject(
+    fleet.calls('identifyNode')[0],
+    'The board did not answer'
+  );
   expect(await client.next()).toEqual({
     type: 'result',
     requestId: 8,
-    error: 'Node 2 did not answer',
+    error: 'The board did not answer',
   });
   expect(client.frames).toHaveLength(0);
 });
@@ -194,7 +227,12 @@ test.each(CONFIGURES)(
   'configure $fields.property sends the typed value and answers with the board',
   async ({ fields, applied }) => {
     const client = await connectListed();
-    client.send({ type: 'configure', requestId: 9, deviceId: 2, ...fields });
+    client.send({
+      type: 'configure',
+      requestId: 9,
+      hardwareId: board(2).hardwareId,
+      ...fields,
+    });
     await fleet.flush();
     const [call] = fleet.calls('configureNode');
     expect(call.args).toEqual([2, fields.property, fields.value]);
@@ -211,16 +249,31 @@ test.each(CONFIGURES)(
 const UNREADABLE: [string, string][] = [
   ['text that is not JSON', 'not json'],
   ['an array', '[]'],
-  ['a missing requestId', JSON.stringify({ type: 'identify', deviceId: 2 })],
+  [
+    'a missing requestId',
+    JSON.stringify({ type: 'identify', hardwareId: board(2).hardwareId }),
+  ],
 ];
 
 function configureWith(property: string, value: unknown): object {
-  return { type: 'configure', requestId: 1, deviceId: 2, property, value };
+  return {
+    type: 'configure',
+    requestId: 1,
+    hardwareId: board(2).hardwareId,
+    property,
+    value,
+  };
 }
 
 const REFUSED: [string, object][] = [
-  ['a fractional deviceId', { type: 'identify', requestId: 1, deviceId: 2.5 }],
-  ['an unknown type', { type: 'reboot', requestId: 1, deviceId: 2 }],
+  [
+    'a hardwareId that is no string',
+    { type: 'identify', requestId: 1, hardwareId: 2 },
+  ],
+  [
+    'an unknown type',
+    { type: 'reboot', requestId: 1, hardwareId: board(2).hardwareId },
+  ],
   ['an unknown property', configureWith('mode', 1)],
   ['a string channel', configureWith('channel', '1')],
   ['a color order that is not one', configureWith('colorOrder', 'XYZ')],
@@ -233,7 +286,11 @@ async function expectKeptFromFleet(client: Client): Promise<void> {
   expect(fleet.calls('identifyNode')).toHaveLength(0);
   expect(fleet.warn).toHaveBeenCalledTimes(1);
   expect(client.frames).toHaveLength(0);
-  client.send({ type: 'identify', requestId: 2, deviceId: 2 });
+  client.send({
+    type: 'identify',
+    requestId: 2,
+    hardwareId: board(2).hardwareId,
+  });
   await fleet.flush();
   expect(fleet.calls('identifyNode')).toHaveLength(1);
 }
@@ -272,16 +329,19 @@ test('a configure rvl-node rejects is an error result alone', async () => {
   client.send({
     type: 'configure',
     requestId: 9,
-    deviceId: 2,
+    hardwareId: board(2).hardwareId,
     property: 'brightness',
     value: 10,
   });
   await fleet.flush();
-  await fleet.reject(fleet.calls('configureNode')[0], 'Node 2 did not answer');
+  await fleet.reject(
+    fleet.calls('configureNode')[0],
+    'The board did not answer'
+  );
   expect(await client.next()).toEqual({
     type: 'result',
     requestId: 9,
-    error: 'Node 2 did not answer',
+    error: 'The board did not answer',
   });
   expect(client.frames).toHaveLength(0);
 });

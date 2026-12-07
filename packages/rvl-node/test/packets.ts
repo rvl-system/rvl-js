@@ -68,7 +68,7 @@ type StatusFields = {
 
 // A board's status as the firmware's sendStatus writes it, addressed to the
 // node that asked. The defaults are every capability, GRB, 300 pixels, no
-// nickname and a 1500 mA limit
+// nickname, a 1500 mA limit, and a hardware ID that ends in the source
 export function buildStatus(
   source: number,
   destination: number,
@@ -100,6 +100,12 @@ export function buildStatus(
       ...name,
       currentLimit >> 8,
       currentLimit & 0xff,
+      0x24,
+      0xdc,
+      0xc3,
+      0,
+      0,
+      source,
     ],
     destination
   );

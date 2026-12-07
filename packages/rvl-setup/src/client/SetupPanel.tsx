@@ -20,7 +20,7 @@ function Waiting({ message }: { message: string }) {
 function renderBoards(
   fleet: Fleet | undefined,
   hasBoards: boolean,
-  onOpen: (deviceId: number) => void
+  onOpen: (hardwareId: string) => void
 ) {
   if (fleet === undefined) {
     return <Waiting message="Connecting to the server" />;
@@ -38,16 +38,16 @@ export function SetupPanel() {
   const fleet = useAtomValue(fleetAtom);
   const boardIds = useAtomValue(boardIdsAtom);
   // The ID outlives the open flag, so the title holds through the slide-out
-  const [selectedId, setSelectedId] = useState<number>();
+  const [selectedId, setSelectedId] = useState<string>();
   const [opened, { open, close }] = useDisclosure();
   return (
     <>
-      {renderBoards(fleet, boardIds.length > 0, (deviceId) => {
-        setSelectedId(deviceId);
+      {renderBoards(fleet, boardIds.length > 0, (hardwareId) => {
+        setSelectedId(hardwareId);
         open();
       })}
       {selectedId !== undefined && (
-        <BoardDrawer deviceId={selectedId} opened={opened} onClose={close} />
+        <BoardDrawer hardwareId={selectedId} opened={opened} onClose={close} />
       )}
     </>
   );

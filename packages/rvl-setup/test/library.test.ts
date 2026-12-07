@@ -84,7 +84,7 @@ test('the host gets the boards after a board answers a configure or an identify'
   client.send({
     type: 'configure',
     requestId: 1,
-    deviceId: 2,
+    hardwareId: board(2).hardwareId,
     property: 'pixelCount',
     value: 24,
   });
@@ -94,14 +94,19 @@ test('the host gets the boards after a board answers a configure or an identify'
   expect(fleet.onBoardsChange.mock.calls).toEqual([
     [[answering(resized), answering(board(3))]],
   ]);
-  client.send({ type: 'identify', requestId: 2, deviceId: 3 });
+  client.send({
+    type: 'identify',
+    requestId: 2,
+    hardwareId: board(3).hardwareId,
+  });
   await fleet.flush();
   const renamed = board(3, { nickname: 'Mini 1' });
   await fleet.answer(fleet.calls('identifyNode')[0], renamed);
   expect(fleet.onBoardsChange).toHaveBeenCalledTimes(2);
+  // A named board lists ahead of an unnamed one
   expect(fleet.onBoardsChange).toHaveBeenLastCalledWith([
-    answering(resized),
     answering(renamed),
+    answering(resized),
   ]);
 });
 
@@ -116,7 +121,7 @@ test('a throw from the host is uncaught, and the request still succeeds', async 
     client.send({
       type: 'configure',
       requestId: 1,
-      deviceId: 2,
+      hardwareId: board(2).hardwareId,
       property: 'pixelCount',
       value: 24,
     });

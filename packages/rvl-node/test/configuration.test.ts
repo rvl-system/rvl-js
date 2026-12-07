@@ -85,13 +85,13 @@ test('a listing asks twice and merges the replies by device ID', async () => {
   expect(node.sent()).toHaveLength(1);
   node.deliver(buildStatus(3, 20, { nickname: 'Mini 1' }));
   // Dropped: for another node, a color order the wire doesn't define, a source
-  // that can't be a board, and the wrong length: 9.0.0's 31 bytes, and a byte
-  // long
+  // that can't be a board, and the wrong length: the 33 bytes of the firmware
+  // from before the hardware ID, and a byte long
   node.deliver(buildStatus(4, 99));
   node.deliver(buildStatus(6, 20, { colorOrder: 6 }));
   node.deliver(buildStatus(240, 20));
   const status = buildStatus(5, 20);
-  node.deliver(status.subarray(0, status.length - 2));
+  node.deliver(status.subarray(0, status.length - 6));
   node.deliver(Buffer.concat([status, Buffer.from([0])]));
   await node.advance(250);
   expect(node.sent()).toHaveLength(2);
@@ -104,6 +104,7 @@ test('a listing asks twice and merges the replies by device ID', async () => {
   expect(nodes).toEqual([
     {
       deviceId: 2,
+      hardwareId: '24:dc:c3:00:00:02',
       capabilities: { ...ALL_CAPABILITIES, statusLedBrightness: false },
       channel: 0,
       brightness: 200,
@@ -115,6 +116,7 @@ test('a listing asks twice and merges the replies by device ID', async () => {
     },
     {
       deviceId: 3,
+      hardwareId: '24:dc:c3:00:00:03',
       capabilities: ALL_CAPABILITIES,
       channel: 0,
       brightness: 50,
@@ -173,7 +175,7 @@ test('a property the board lacks resolves on its first status', async () => {
 test('a request is sent once more after a second, and rejects after two', async () => {
   const node = await startConfigurer();
   const request = node.configuration.configureNode(MINI, 'pixelCount', 240);
-  const rejection = expect(request).rejects.toThrow('Node 10 did not answer');
+  const rejection = expect(request).rejects.toThrow('The board did not answer');
   expect(node.sent()).toHaveLength(1);
   await node.advance(999);
   expect(node.sent()).toHaveLength(1);
@@ -203,7 +205,7 @@ test('an identify takes any status from its board, and rejects without one', asy
   expect((await answered).channel).toBe(5);
   const unanswered = node.configuration.identifyNode(MINI + 2);
   const rejection = expect(unanswered).rejects.toThrow(
-    'Node 12 did not answer'
+    'The board did not answer'
   );
   // The resend is armed from a timer's continuation, so the clock moves in
   // two steps
@@ -282,8 +284,8 @@ test('when the last request fails every caller gets its error', async () => {
   const first = configureNode(MINI, 'brightness', 10);
   const second = configureNode(MINI, 'brightness', 20);
   const rejections = Promise.all([
-    expect(first).rejects.toThrow('Node 10 did not answer'),
-    expect(second).rejects.toThrow('Node 10 did not answer'),
+    expect(first).rejects.toThrow('The board did not answer'),
+    expect(second).rejects.toThrow('The board did not answer'),
   ]);
   node.deliver(buildStatus(MINI, 20, { brightness: 10 }));
   await node.advance(0);

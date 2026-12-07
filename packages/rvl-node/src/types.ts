@@ -47,5 +47,8 @@ export type NodeCapabilities = { [P in keyof NodeConfiguration]: boolean };
 
 export type NodeStatus = NodeConfiguration & {
   deviceId: number;
+  // The board's factory MAC address, as 24:dc:c3:a1:b2:f4. No setting changes
+  // it, where a device ID follows the board's network address
+  hardwareId: string;
   capabilities: NodeCapabilities;
 };

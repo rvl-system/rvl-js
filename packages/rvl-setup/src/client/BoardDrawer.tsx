@@ -6,20 +6,20 @@ import { BoardName } from './BoardName.tsx';
 import { boardFamily } from './state.ts';
 
 type Props = {
-  deviceId: number;
+  hardwareId: string;
   opened: boolean;
   onClose: () => void;
 };
 
-export function BoardDrawer({ deviceId, opened, onClose }: Props) {
-  const board = useAtomValue(boardFamily(deviceId));
+export function BoardDrawer({ hardwareId, opened, onClose }: Props) {
+  const board = useAtomValue(boardFamily(hardwareId));
   return (
     <Drawer
       opened={opened}
       onClose={onClose}
       position="right"
       size="md"
-      title={board ? <BoardName board={board} /> : `Board ${deviceId}`}
+      title={board ? <BoardName board={board} /> : 'Board'}
     >
       {board ? (
         <BoardForm board={board} />

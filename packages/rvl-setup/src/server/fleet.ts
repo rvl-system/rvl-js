@@ -27,7 +27,8 @@ type FleetOptions = {
 
 type RosterEntry = { status: NodeStatus; misses: number };
 
-const roster = new Map<number, RosterEntry>();
+// By hardware ID, so a board whose device ID changes stays one board
+const roster = new Map<string, RosterEntry>();
 let notifyChange: FleetOptions['onChange'] = () => undefined;
 let listingTimer: ReturnType<typeof setInterval> | undefined;
 
@@ -60,46 +61,82 @@ export function getFleet(): Fleet {
     : { interface: networkInterface, connected: false };
 }
 
+// By nickname, which is how a board is told apart on the page, with the
+// unnamed ones last. The hardware ID settles the rest, so no tile moves when a
+// device ID changes
+function compareBoards(a: Board, b: Board): number {
+  if ((a.nickname === '') !== (b.nickname === '')) {
+    return a.nickname === '' ? 1 : -1;
+  }
+  return (
+    a.nickname.localeCompare(b.nickname, undefined, { numeric: true }) ||
+    a.hardwareId.localeCompare(b.hardwareId)
+  );
+}
+
 export function getBoards(): Board[] {
   return [...roster.values()]
     .map(({ status, misses }) => ({ ...status, answering: misses === 0 }))
-    .sort((a, b) => a.deviceId - b.deviceId);
+    .sort(compareBoards);
 }
 
-export async function identifyBoard(deviceId: number): Promise<Board> {
-  return mergeBoard(await identifyNode(deviceId));
+// A request names a board by its hardware ID, and the wire addresses it by the
+// device ID it has now. Throws to refuse a board that has left the roster
+function resolveDeviceId(hardwareId: string): number {
+  const entry = roster.get(hardwareId);
+  if (entry === undefined) {
+    throw new Error('That board is no longer listed');
+  }
+  return entry.status.deviceId;
+}
+
+export async function identifyBoard(hardwareId: string): Promise<Board> {
+  return mergeBoard(await identifyNode(resolveDeviceId(hardwareId)));
 }
 
 export async function configureBoard({
-  deviceId,
+  hardwareId,
   property,
   value,
 }: ConfigureMessage): Promise<Board> {
+  const deviceId = resolveDeviceId(hardwareId);
   if (property === 'nickname') {
-    refuseNicknameOfAnotherBoard(deviceId, value);
+    refuseNicknameOfAnotherBoard(hardwareId, value);
   }
   return mergeBoard(await configureNode(deviceId, property, value));
 }
 
 // An empty nickname is none, which any number of boards can have
 function refuseNicknameOfAnotherBoard(
-  deviceId: number,
+  hardwareId: string,
   nickname: string
 ): void {
   if (nickname === '') {
     return;
   }
-  for (const { status } of roster.values()) {
-    if (status.deviceId !== deviceId && status.nickname === nickname) {
-      throw new Error(
-        `Board ${status.deviceId} is already named "${nickname}"`
-      );
+  for (const [otherHardwareId, { status }] of roster) {
+    if (otherHardwareId !== hardwareId && status.nickname === nickname) {
+      throw new Error(`Another board is already named "${nickname}"`);
     }
   }
 }
 
+// A device ID belongs to one board at a time, so an entry that another board
+// left behind under this one is stale
+function storeStatus(status: NodeStatus): void {
+  for (const [hardwareId, entry] of roster) {
+    if (
+      entry.status.deviceId === status.deviceId &&
+      hardwareId !== status.hardwareId
+    ) {
+      roster.delete(hardwareId);
+    }
+  }
+  roster.set(status.hardwareId, { status, misses: 0 });
+}
+
 function mergeBoard(status: NodeStatus): Board {
-  roster.set(status.deviceId, { status, misses: 0 });
+  storeStatus(status);
   notifyChange('boards');
   return { ...status, answering: true };
 }
@@ -129,18 +166,18 @@ async function listBoards(): Promise<void> {
     console.warn('Listing the boards failed:', error);
     return;
   }
-  const answered = new Set<number>();
+  const answered = new Set<string>();
   for (const status of statuses) {
-    answered.add(status.deviceId);
-    roster.set(status.deviceId, { status, misses: 0 });
+    answered.add(status.hardwareId);
+    storeStatus(status);
   }
-  for (const [deviceId, entry] of roster) {
-    if (answered.has(deviceId)) {
+  for (const [hardwareId, entry] of roster) {
+    if (answered.has(hardwareId)) {
       continue;
     }
     entry.misses += 1;
     if (entry.misses >= MISSES_BEFORE_DROP) {
-      roster.delete(deviceId);
+      roster.delete(hardwareId);
     }
   }
   notifyChange('boards');

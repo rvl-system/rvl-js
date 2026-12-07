@@ -11,11 +11,12 @@ export const onlineAtom = atom(
   (get) => get(socketAtom) === 'open' && get(fleetAtom)?.connected === true
 );
 
-// The roster: the sorted IDs, and one atom per board, keyed by device ID,
-// so a change to one board re-renders its tile and the drawer and nothing
-// else
-export const boardIdsAtom = atom<number[]>([]);
+// The roster: the hardware IDs in the server's order, and one atom per board,
+// keyed by hardware ID, so a change to one board re-renders its tile and the
+// drawer and nothing else. A device ID can change under a board, and its
+// hardware ID can't
+export const boardIdsAtom = atom<string[]>([]);
 
-export const boardFamily = atomFamily<number, PrimitiveAtom<Board | undefined>>(
+export const boardFamily = atomFamily<string, PrimitiveAtom<Board | undefined>>(
   () => atom<Board | undefined>(undefined)
 );
