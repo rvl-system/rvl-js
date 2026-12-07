@@ -11,6 +11,12 @@ Guidance for anyone, human or agent, changing code here.
   `*`.
 - Every other dependency takes a caret range. A pin or a tilde needs a
   specific reason, such as an incompatibility or a security vulnerability.
+- Dependencies are kept at their latest major, with two exceptions:
+  - TypeScript stays on 6 until typescript-eslint's range for it takes in 7.
+    TypeScript 7.0 has no programmatic API, which the lint tools need.
+  - `@types/node` stays at the major of the Node the workspace runs on, which
+    the root's `engines` names, and not at its latest. Types ahead of the
+    runtime let the compiler accept an API the runtime lacks.
 - Everything runs its TypeScript source. Nothing is compiled but an app's
   page, by Vite, and rvl-node is private and not published.
 - Lint is two passes: each workspace's own config, which spreads

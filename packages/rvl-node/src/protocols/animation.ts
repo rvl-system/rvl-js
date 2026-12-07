@@ -265,7 +265,7 @@ export function setAnimationParameters(
   );
 }
 
-// eslint-disable-next-line import-integrity/no-unused-exports -- temporary: joins the entry point with the home-lights rewrite, which turns lights off
+// eslint-disable-next-line import-integrity/no-test-only-imports -- temporary: joins the entry point with the home-lights rewrite, which turns lights off
 export function setOff(
   channel: number,
   options: SceneOptions = {}
@@ -276,7 +276,7 @@ export function setOff(
   return scheduleOrHoldContent(channel, { type: 'off' }, options);
 }
 
-// eslint-disable-next-line import-integrity/no-unused-exports -- temporary: joins the entry point with the music app
+// eslint-disable-next-line import-integrity/no-test-only-imports -- temporary: joins the entry point with the music app
 export function getEarliestStartFrame(channel: number): number | undefined {
   assertInitialized();
   validateChannel(channel);

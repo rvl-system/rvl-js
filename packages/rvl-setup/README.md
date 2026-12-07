@@ -8,7 +8,7 @@ It is used from this checkout and is not published. The workspace links it from 
 
 ## Requirements
 
-- Node.js 24 or later.
+- Node.js 26 or later.
 - The host on the fleet's WiFi with the coordinator up. RVL Node needs an interface with an IPv4 address that isn't self-assigned, and a device ID from the coordinator before it can talk to the boards.
 - No other RVL Node on the same machine. It binds UDP port 4979, and when another instance holds it the app is told through `onFleetError`.
 - Boards and a coordinator flashed with firmware from the same change as the RVL Node in this repository, since the wire changes with them.
