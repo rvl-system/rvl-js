@@ -22,6 +22,8 @@ import { useAtomValue } from 'jotai';
 import { useEffect } from 'react';
 
 import { type Theme } from '../common/messages.ts';
+import { LightsTab } from './LightsTab.tsx';
+import { RvlBanners } from './RvlBanners.tsx';
 import { SettingsTab } from './SettingsTab.tsx';
 import { SetupTab } from './SetupTab.tsx';
 import { connectedAtom, stateAtom } from './state.ts';
@@ -41,6 +43,8 @@ const SIDE_BAR_WIDTH = rem(200);
 // An iPhone's own bar, when the page runs from the home screen. Mantine's
 // footer grows by it, and its main area doesn't clear that growth
 const BOTTOM_INSET = 'env(safe-area-inset-bottom)';
+// Above drawers, question boxes and popovers, and under notifications
+const CONNECTING_Z_INDEX = 'calc(var(--mantine-z-index-popover) + 1)';
 
 function useServerTheme(theme: Theme | undefined): void {
   const { setColorScheme } = useMantineColorScheme();
@@ -118,8 +122,12 @@ export function App() {
       >
         <AppShell.Main>
           <Box pb={BOTTOM_INSET}>
+            <RvlBanners lights={state.lights} />
+            <Tabs.Panel value="lights">
+              <LightsTab lights={state.lights} />
+            </Tabs.Panel>
             <Tabs.Panel value="settings">
-              <SettingsTab settings={state.settings} />
+              <SettingsTab state={state} />
             </Tabs.Panel>
             <Tabs.Panel value="setup">
               <SetupTab rvlEnabled={state.rvlEnabled} />
@@ -129,7 +137,12 @@ export function App() {
         {wide ? <SideTabs /> : <BottomTabs />}
       </AppShell>
       {!connected && (
-        <Overlay fixed center backgroundOpacity={0.7}>
+        <Overlay
+          fixed
+          center
+          backgroundOpacity={0.7}
+          zIndex={CONNECTING_Z_INDEX}
+        >
           <Text c="white">{CONNECTING}</Text>
         </Overlay>
       )}

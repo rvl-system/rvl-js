@@ -20,3 +20,12 @@ export const boardIdsAtom = atom<string[]>([]);
 export const boardFamily = atomFamily<string, PrimitiveAtom<Board | undefined>>(
   () => atom<Board | undefined>(undefined)
 );
+
+// Every board, or nothing while the fleet can't be seen: with no socket,
+// while the server is off the fleet, and before its first listing
+export const fleetBoardsAtom = atom((get) => {
+  if (!get(onlineAtom) || get(fleetAtom)?.listed !== true) {
+    return undefined;
+  }
+  return get(boardIdsAtom).flatMap((id) => get(boardFamily(id)) ?? []);
+});

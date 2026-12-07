@@ -57,7 +57,12 @@ class FakeWebSocket {
   }
 }
 
-const ONLINE: Fleet = { interface: 'en0', connected: true, deviceId: 4 };
+const ONLINE: Fleet = {
+  interface: 'en0',
+  listed: true,
+  connected: true,
+  deviceId: 4,
+};
 
 function buildHardwareId(deviceId: number): string {
   return `24:dc:c3:00:00:${deviceId.toString(16).padStart(2, '0')}`;
@@ -191,7 +196,7 @@ test('a fleet message updates the fleet', async () => {
   const { state, store, socket } = await loadClient();
   socket().open();
   socket().receive(HELLO);
-  const offline: Fleet = { interface: 'en0', connected: false };
+  const offline: Fleet = { interface: 'en0', listed: true, connected: false };
   socket().receive({ type: 'fleet', fleet: offline });
   expect(store.get(state.fleetAtom)).toEqual(offline);
 });

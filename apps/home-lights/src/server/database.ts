@@ -8,14 +8,23 @@ const DATABASE_FILE = join(homedir(), '.homelights', 'db.sqlite');
 // Step n is STEPS[n - 1], and user_version is the last one applied. There is
 // one, the schema, until the app is deployed, and a database made before an
 // edit to it is deleted, not migrated. A second step needs the file copied
-// aside before it runs, which nothing here does yet
+// aside before it runs, which nothing here does yet.
+//
+// A light's channel has no range check: a commit parks a light on a negative
+// one before giving it its new channel
 const STEPS = [
   `CREATE TABLE settings (
     id INTEGER PRIMARY KEY CHECK (id = 1),
     theme TEXT NOT NULL DEFAULT 'auto'
       CHECK (theme IN ('auto', 'light', 'dark'))
   ) STRICT;
-  INSERT INTO settings (id) VALUES (1);`,
+  INSERT INTO settings (id) VALUES (1);
+  CREATE TABLE lights (
+    id INTEGER PRIMARY KEY,
+    hardware_id TEXT NOT NULL UNIQUE,
+    channel INTEGER NOT NULL UNIQUE,
+    name TEXT NOT NULL
+  ) STRICT;`,
 ];
 
 let database: DatabaseSync | undefined;
@@ -29,18 +38,28 @@ function readVersion(opened: DatabaseSync): number {
   return version;
 }
 
-function applyStep(opened: DatabaseSync, step: number): void {
+// Writes that throw are rolled back, and the throw goes on to the caller
+export function runInTransaction(
+  opened: DatabaseSync,
+  write: () => void
+): void {
   opened.exec('BEGIN');
   try {
-    opened.exec(STEPS[step - 1]);
-    // The version moves in the step's transaction, so a failed step leaves
-    // both as they were
-    opened.exec(`PRAGMA user_version = ${step}`);
+    write();
     opened.exec('COMMIT');
   } catch (error) {
     opened.exec('ROLLBACK');
     throw error;
   }
+}
+
+function applyStep(opened: DatabaseSync, step: number): void {
+  // The version moves in the step's transaction, so a failed step leaves
+  // both as they were
+  runInTransaction(opened, () => {
+    opened.exec(STEPS[step - 1]);
+    opened.exec(`PRAGMA user_version = ${step}`);
+  });
 }
 
 function applyPendingSteps(opened: DatabaseSync): void {

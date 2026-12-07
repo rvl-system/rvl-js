@@ -12,8 +12,15 @@ import {
 
 type TestHost = Awaited<ReturnType<typeof startTestHost>>;
 
-const OFFLINE: Fleet = { interface: 'en0', connected: false };
-const ONLINE: Fleet = { interface: 'en0', connected: true, deviceId: 4 };
+// Until the server's first listing ends
+const OFFLINE: Fleet = { interface: 'en0', listed: false, connected: false };
+const ONLINE: Fleet = {
+  interface: 'en0',
+  listed: false,
+  connected: true,
+  deviceId: 4,
+};
+const LISTED: Fleet = { ...ONLINE, listed: true };
 
 let fleet: TestHost;
 
@@ -30,6 +37,8 @@ async function connectListed(): Promise<Client> {
   await fleet.join(4);
   await client.next();
   await fleet.answer(fleet.calls('getNodes')[0], [board(2), board(3)]);
+  // The boards, then the fleet as listed
+  await client.next();
   await client.next();
   return client;
 }
@@ -62,7 +71,7 @@ test('a client connecting after the join gets the roster in hello', async () => 
   const second = await fleet.connect();
   expect(await second.next()).toEqual({
     type: 'hello',
-    fleet: ONLINE,
+    fleet: LISTED,
     boards: [answering(board(2)), answering(board(3))],
   });
 });
@@ -121,11 +130,14 @@ test('a board that takes a device ID replaces the one that had it at once', asyn
 test('leaving the fleet stops the listing and rejoining resumes it', async () => {
   const client = await connectListed();
   await fleet.leave();
-  expect(await client.next()).toEqual({ type: 'fleet', fleet: OFFLINE });
+  expect(await client.next()).toEqual({
+    type: 'fleet',
+    fleet: { ...OFFLINE, listed: true },
+  });
   await fleet.advance(5000);
   expect(fleet.calls('getNodes')).toHaveLength(1);
   await fleet.join(4);
-  expect(await client.next()).toEqual({ type: 'fleet', fleet: ONLINE });
+  expect(await client.next()).toEqual({ type: 'fleet', fleet: LISTED });
   expect(fleet.calls('getNodes')).toHaveLength(2);
 });
 
@@ -134,7 +146,7 @@ test('a changed device ID tells every client and leaves the listing as it was', 
   await fleet.changeDeviceId(27);
   expect(await client.next()).toEqual({
     type: 'fleet',
-    fleet: { interface: 'en0', connected: true, deviceId: 27 },
+    fleet: { interface: 'en0', listed: true, connected: true, deviceId: 27 },
   });
   expect(fleet.calls('getNodes')).toHaveLength(1);
   await fleet.advance(5000);

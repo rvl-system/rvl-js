@@ -79,7 +79,9 @@ export type Board = BoardProperties & {
   answering: boolean;
 };
 
-export type Fleet = { interface: string } & (
+// listed is whether the server has finished a listing. Until it has, a roster
+// with no boards says nothing about the fleet
+export type Fleet = { interface: string; listed: boolean } & (
   { connected: true; deviceId: number } | { connected: false }
 );
 

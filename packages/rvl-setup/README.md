@@ -49,7 +49,7 @@ await server.listen({ port: 4980, host: '0.0.0.0' });
 
 ### In the page
 
-`rvl-setup/client` exports `connectToSetup`, `FleetStatus` and `SetupPanel`.
+`rvl-setup/client` exports `connectToSetup`, `FleetStatus`, `SetupPanel` and `useFleetBoards`.
 
 ```tsx
 import '@mantine/core/styles.css';
@@ -69,6 +69,7 @@ createRoot(root).render(
 
 - `connectToSetup()` is called once, before the first render. It opens the panel's socket to the server the page came from, and reconnects when the socket drops.
 - `FleetStatus` and `SetupPanel` are Mantine components. They sit anywhere under the app's `MantineProvider` and take its theme, and the app loads Mantine's stylesheet.
+- `useFleetBoards()` is a hook for an app's own use of the boards, beside the panel. It gives every board the server has listed, or `undefined` while the fleet can't be seen: while the page has no socket to the server, while the server is off the fleet, and before the server's first listing.
 
 ## The panel
 

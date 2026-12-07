@@ -8,6 +8,7 @@ import {
   SOCKET_PATH,
   type Theme,
 } from '../common/messages.ts';
+import { type Picks } from '../common/rvlLights.ts';
 import { connectedAtom, stateAtom } from './state.ts';
 
 const RETRY_DELAY = 250;
@@ -85,13 +86,16 @@ export function connect(): void {
   });
 }
 
-// Never rejects: a request that fails shows a notification, and resolves
-// once it has
-function sendRequest(message: ClientRequest, failure: string): Promise<void> {
+// Never rejects, and resolves with whether the request was saved. One that
+// fails shows a notification first
+function sendRequest(
+  message: ClientRequest,
+  failure: string
+): Promise<boolean> {
   return new Promise((resolve) => {
     const fail = (serverError?: string) => {
       notifications.show({ color: 'red', message: serverError ?? failure });
-      resolve();
+      resolve(false);
     };
     if (socket?.readyState !== WebSocket.OPEN) {
       fail();
@@ -99,15 +103,31 @@ function sendRequest(message: ClientRequest, failure: string): Promise<void> {
     }
     const requestId = nextRequestId;
     nextRequestId += 1;
-    pending.set(requestId, { succeed: resolve, fail });
+    pending.set(requestId, {
+      succeed: () => {
+        resolve(true);
+      },
+      fail,
+    });
     socket.send(JSON.stringify({ ...message, requestId }));
   });
 }
 
-export function setTheme(theme: Theme): Promise<void> {
+export function setTheme(theme: Theme): Promise<boolean> {
   return sendRequest({ type: 'setTheme', theme }, 'Failed to set the theme');
 }
 
-export function rebootServer(): Promise<void> {
+export function rebootServer(): Promise<boolean> {
   return sendRequest({ type: 'rebootServer' }, 'Failed to reboot the server');
+}
+
+export function reconcileLights(picks: Picks): Promise<boolean> {
+  return sendRequest(
+    { type: 'reconcileLights', ...picks },
+    'Failed to update the lights'
+  );
+}
+
+export function deleteLight(id: number): Promise<boolean> {
+  return sendRequest({ type: 'deleteLight', id }, 'Failed to delete the light');
 }

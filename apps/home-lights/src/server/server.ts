@@ -10,12 +10,19 @@ import { Compile } from 'typebox/compile';
 
 import {
   ClientMessageSchema,
+  type ClientRequest,
   NumberedMessageSchema,
   type ServerMessage,
   SOCKET_PATH,
   type State,
 } from '../common/messages.ts';
 import { openDatabase } from './database.ts';
+import {
+  deleteLight,
+  getLights,
+  reconcileLights,
+  storeFleetBoards,
+} from './lights.ts';
 import { getSettings, setTheme } from './settings.ts';
 
 const PACKAGE_DIR = join(import.meta.dirname, '../..');
@@ -40,7 +47,7 @@ const clientMessageValidator = Compile(ClientMessageSchema);
 const numberedMessageValidator = Compile(NumberedMessageSchema);
 
 function getState(): State {
-  return { settings: getSettings(), rvlEnabled };
+  return { settings: getSettings(), rvlEnabled, lights: getLights() };
 }
 
 function send(socket: Socket, message: ServerMessage): void {
@@ -83,6 +90,23 @@ function answerThenExit(socket: Socket, requestId: number): void {
   });
 }
 
+// Throws to refuse a request, in words for the page
+function applyRequest(
+  request: Exclude<ClientRequest, { type: 'rebootServer' }>
+): void {
+  switch (request.type) {
+    case 'setTheme':
+      setTheme(request.theme);
+      break;
+    case 'reconcileLights':
+      reconcileLights(request);
+      break;
+    case 'deleteLight':
+      deleteLight(request.id);
+      break;
+  }
+}
+
 // A handler runs to its end before the next message is read, so requests
 // are handled one at a time. A request that fails its schema is still
 // answered when its number can be read, so the page isn't left waiting
@@ -104,7 +128,7 @@ function handleMessage(socket: Socket, message: unknown): void {
     return;
   }
   try {
-    setTheme(message.theme);
+    applyRequest(message);
   } catch (error) {
     const reason = error instanceof Error ? error.message : 'Unknown error';
     send(socket, { type: 'result', requestId, error: reason });
@@ -178,9 +202,7 @@ export async function startServer({
       server,
       networkInterface,
       onFleetError,
-      onBoardsChange: () => {
-        // Nothing here uses the boards yet
-      },
+      onBoardsChange: storeFleetBoards,
     });
   }
   await server.listen({ port, host: '0.0.0.0' });

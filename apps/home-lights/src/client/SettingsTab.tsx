@@ -1,9 +1,11 @@
 import { Button, Container, Group, Stack, Text, Title } from '@mantine/core';
+import { useDisclosure } from '@mantine/hooks';
 import { openConfirmModal } from '@mantine/modals';
 import { SelectField } from 'rvl-components';
 
-import { type Settings, type Theme, THEMES } from '../common/messages.ts';
+import { type State, type Theme, THEMES } from '../common/messages.ts';
 import { rebootServer, setTheme } from './connection.ts';
+import { UpdateLightsDrawer } from './UpdateLightsDrawer.tsx';
 
 const THEME_LABELS: Record<Theme, string> = {
   auto: 'Auto',
@@ -22,7 +24,8 @@ function askToRebootServer(): void {
   });
 }
 
-export function SettingsTab({ settings }: { settings: Settings }) {
+export function SettingsTab({ state }: { state: State }) {
+  const [updatingLights, { open, close }] = useDisclosure();
   return (
     <Container size="sm">
       <Stack>
@@ -32,7 +35,7 @@ export function SettingsTab({ settings }: { settings: Settings }) {
         <SelectField
           label="Theme"
           options={THEMES}
-          value={settings.theme}
+          value={state.settings.theme}
           formatOption={(theme) => THEME_LABELS[theme]}
           save={setTheme}
         />
@@ -41,7 +44,21 @@ export function SettingsTab({ settings }: { settings: Settings }) {
             Reboot server
           </Button>
         </Group>
+        <Title order={2} size="h4" mt="md">
+          RVL
+        </Title>
+        <Group>
+          <Button variant="default" onClick={open}>
+            Update Lights
+          </Button>
+        </Group>
       </Stack>
+      <UpdateLightsDrawer
+        opened={updatingLights}
+        onClose={close}
+        lights={state.lights}
+        rvlEnabled={state.rvlEnabled}
+      />
     </Container>
   );
 }

@@ -31,6 +31,7 @@ type RosterEntry = { status: NodeStatus; misses: number };
 const roster = new Map<string, RosterEntry>();
 let notifyChange: FleetOptions['onChange'] = () => undefined;
 let listingTimer: ReturnType<typeof setInterval> | undefined;
+let listed = false;
 
 export function startFleet({
   networkInterface,
@@ -57,8 +58,8 @@ export function getFleet(): Fleet {
   const networkInterface = getNetworkInterface();
   const deviceId = getDeviceId();
   return isConnected() && deviceId !== undefined
-    ? { interface: networkInterface, connected: true, deviceId }
-    : { interface: networkInterface, connected: false };
+    ? { interface: networkInterface, listed, connected: true, deviceId }
+    : { interface: networkInterface, listed, connected: false };
 }
 
 // By nickname, which is how a board is told apart on the page, with the
@@ -181,4 +182,9 @@ async function listBoards(): Promise<void> {
     }
   }
   notifyChange('boards');
+  if (!listed) {
+    // After the boards, so no page holds a listed fleet and an empty roster
+    listed = true;
+    notifyChange('fleet');
+  }
 }
