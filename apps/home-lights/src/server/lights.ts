@@ -9,7 +9,7 @@ import {
   type Picks,
   planCommit,
 } from '../common/rvlLights.ts';
-import { getDatabase, runInTransaction } from './database.ts';
+import { getDatabase, refuseMissingKey, runInTransaction } from './database.ts';
 
 // The boards Setup last handed over, kept through a leave of the fleet.
 // Undefined until its first listing, and for good on a run with RVL off
@@ -20,26 +20,39 @@ export function storeFleetBoards(latest: FleetBoard[]): void {
 }
 
 function readLight(row: Record<string, SQLOutputValue>): Light {
-  const { id, hardwareId, channel, name } = row;
+  const { id, hardwareId, channel, name, zoneId } = row;
   if (
     typeof id !== 'number' ||
     typeof hardwareId !== 'string' ||
     typeof channel !== 'number' ||
-    typeof name !== 'string'
+    typeof name !== 'string' ||
+    (typeof zoneId !== 'number' && zoneId !== null)
   ) {
     throw new Error('The database has a light that cannot be read');
   }
-  return { id, hardwareId, channel, name };
+  return { id, hardwareId, channel, name, zoneId };
 }
 
 // In the order they were added
 export function getLights(): Light[] {
   return getDatabase()
     .prepare(
-      'SELECT id, hardware_id AS hardwareId, channel, name FROM lights ORDER BY id'
+      'SELECT id, hardware_id AS hardwareId, channel, name, zone_id AS zoneId FROM lights ORDER BY id'
     )
     .all()
     .map(readLight);
+}
+
+// Throws to refuse it, in words for the page
+export function setLightZone(id: number, zoneId: number | null): void {
+  const { changes } = refuseMissingKey('That zone no longer exists', () =>
+    getDatabase()
+      .prepare('UPDATE lights SET zone_id = ? WHERE id = ?')
+      .run(zoneId, id)
+  );
+  if (Number(changes) === 0) {
+    throw new Error('That light no longer exists');
+  }
 }
 
 // Throws to refuse a commit, in words for the page. The lights' channels and

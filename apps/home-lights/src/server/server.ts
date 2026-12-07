@@ -21,6 +21,7 @@ import {
   deleteLight,
   getLights,
   reconcileLights,
+  setLightZone,
   storeFleetBoards,
 } from './lights.ts';
 import {
@@ -30,6 +31,13 @@ import {
   updatePattern,
 } from './patterns.ts';
 import { getSettings, setTheme } from './settings.ts';
+import {
+  createZone,
+  deleteZone,
+  getZones,
+  renameZone,
+  setZonePower,
+} from './zones.ts';
 
 const PACKAGE_DIR = join(import.meta.dirname, '../..');
 const CLIENT_DIR = join(PACKAGE_DIR, 'dist/client');
@@ -56,6 +64,7 @@ function getState(): State {
   return {
     settings: getSettings(),
     rvlEnabled,
+    zones: getZones(),
     lights: getLights(),
     patterns: getPatterns(),
   };
@@ -114,6 +123,21 @@ function applyRequest(
       break;
     case 'deleteLight':
       deleteLight(request.id);
+      break;
+    case 'setLightZone':
+      setLightZone(request.id, request.zoneId);
+      break;
+    case 'createZone':
+      createZone(request.name);
+      break;
+    case 'renameZone':
+      renameZone(request.id, request.name);
+      break;
+    case 'deleteZone':
+      deleteZone(request.id);
+      break;
+    case 'setZonePower':
+      setZonePower(request.id, request.power);
       break;
     case 'createPattern':
       createPattern(request.pattern);
@@ -203,6 +227,10 @@ export async function startServer({
   onFleetError,
 }: ServerOptions): Promise<FastifyInstance> {
   openDatabase();
+  // Read once before any page connects, so a database this version can't
+  // read stops the start with SQLite's words. A throw on a page's connect
+  // only drops its socket, silently
+  getState();
   const server = Fastify({ logger: false });
   await (dev ? serveDevClient(server) : serveBuiltClient(server));
   await server.register(fastifyWebsocket);

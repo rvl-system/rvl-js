@@ -28,6 +28,7 @@ import { RvlBanners } from './RvlBanners.tsx';
 import { SettingsTab } from './SettingsTab.tsx';
 import { SetupTab } from './SetupTab.tsx';
 import { connectedAtom, stateAtom } from './state.ts';
+import { ZonesTab } from './ZonesTab.tsx';
 
 const CONNECTING = 'Connecting to server...';
 
@@ -108,9 +109,12 @@ export function App() {
       </Center>
     );
   }
+  // A tab that is left is unmounted, so each starts fresh when it is entered,
+  // as the Zones tab's mode and open zones should
   return (
     <Tabs
       defaultValue="zones"
+      keepMounted={false}
       orientation={wide ? 'vertical' : 'horizontal'}
       inverted={!wide}
     >
@@ -124,11 +128,14 @@ export function App() {
         <AppShell.Main>
           <Box pb={BOTTOM_INSET}>
             <RvlBanners lights={state.lights} />
+            <Tabs.Panel value="zones">
+              <ZonesTab zones={state.zones} />
+            </Tabs.Panel>
             <Tabs.Panel value="patterns">
               <PatternsTab patterns={state.patterns} />
             </Tabs.Panel>
             <Tabs.Panel value="lights">
-              <LightsTab lights={state.lights} />
+              <LightsTab lights={state.lights} zones={state.zones} />
             </Tabs.Panel>
             <Tabs.Panel value="settings">
               <SettingsTab state={state} />

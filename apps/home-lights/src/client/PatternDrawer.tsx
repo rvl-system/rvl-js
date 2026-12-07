@@ -1,6 +1,7 @@
-import { Button, Stack } from '@mantine/core';
+import { Stack } from '@mantine/core';
 import { useState } from 'react';
 import {
+  ActionButton,
   ColorField,
   DrawerFooter,
   FormDrawer,
@@ -30,18 +31,15 @@ function PatternForm({ pattern, takenNames, onSaved }: FormProps) {
   // The name to store, or nothing while the field has none
   const [name, setName] = useState(pattern?.name);
   const [color, setColor] = useState(pattern?.color ?? FIRST_COLOR);
-  const [saving, setSaving] = useState(false);
 
   async function save(): Promise<void> {
     if (name === undefined) {
       return;
     }
-    setSaving(true);
     const draft: PatternDraft = { name, type: 'solid', color };
     const saved = await (pattern === undefined
       ? createPattern(draft)
       : updatePattern(pattern.id, draft));
-    setSaving(false);
     if (saved) {
       onSaved();
     }
@@ -60,16 +58,12 @@ function PatternForm({ pattern, takenNames, onSaved }: FormProps) {
         <ColorField label="Color" defaultValue={color} onChange={setColor} />
       </Stack>
       <DrawerFooter>
-        <Button
-          fullWidth
-          loading={saving}
+        <ActionButton
+          filled
+          label={pattern === undefined ? 'Create Pattern' : 'Save pattern'}
           disabled={name === undefined}
-          onClick={() => {
-            void save();
-          }}
-        >
-          {pattern === undefined ? 'Create Pattern' : 'Save pattern'}
-        </Button>
+          action={save}
+        />
       </DrawerFooter>
     </>
   );

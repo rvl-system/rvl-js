@@ -10,8 +10,9 @@ export type FleetBoard = {
   nickname: string;
 };
 
-// What the rules read of a light, stored or as a commit would leave it
-type LightFields = Omit<Light, 'id'>;
+// What the rules read of a light, stored or as a commit would leave it. A
+// light's zone is no part of them, and a commit leaves it alone
+type LightFields = Pick<Light, 'hardwareId' | 'channel' | 'name'>;
 
 // The boards to add, by hardware ID, and the lights to delete, by ID
 export type Picks = { addHardwareIds: string[]; deleteLightIds: number[] };

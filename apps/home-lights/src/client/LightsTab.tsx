@@ -1,38 +1,78 @@
 import { ActionIcon, Box, Container, Group, Stack, Text } from '@mantine/core';
-import { IconTrash } from '@tabler/icons-react';
+import { useDisclosure } from '@mantine/hooks';
+import { IconPencil, IconTrash } from '@tabler/icons-react';
+import { useState } from 'react';
 
-import { type Light } from '../common/messages.ts';
+import { type Light, type Zone } from '../common/messages.ts';
 import { formatLightName } from '../common/rvlLights.ts';
 import { askToDelete } from './askToDelete.tsx';
 import { deleteLight } from './connection.ts';
+import { LightDrawer } from './LightDrawer.tsx';
 import { LightName } from './LightName.tsx';
 
-function LightItem({ light }: { light: Light }) {
+type ItemProps = {
+  light: Light;
+  zones: Zone[];
+  onEdit: (light: Light) => void;
+};
+
+function LightItem({ light, zones, onEdit }: ItemProps) {
+  const zone = zones.find((candidate) => candidate.id === light.zoneId);
+  const name = formatLightName(light.name);
   return (
     <Group justify="space-between" wrap="nowrap">
       <Box miw={0}>
         <LightName name={light.name} />
-        <Text size="sm" c="dimmed">
-          Unassigned
+        <Text
+          size="sm"
+          c="dimmed"
+          truncate
+          fs={zone === undefined ? 'italic' : undefined}
+        >
+          {zone === undefined ? 'Unassigned' : zone.name}
         </Text>
       </Box>
-      <ActionIcon
-        variant="subtle"
-        color="gray"
-        aria-label={`Delete ${formatLightName(light.name)}`}
-        onClick={() => {
-          askToDelete('light', [formatLightName(light.name)], () => {
-            void deleteLight(light.id);
-          });
-        }}
-      >
-        <IconTrash size={18} />
-      </ActionIcon>
+      <Group gap="xs" wrap="nowrap">
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          aria-label={`Edit ${name}`}
+          onClick={() => {
+            onEdit(light);
+          }}
+        >
+          <IconPencil size={18} />
+        </ActionIcon>
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          aria-label={`Delete ${name}`}
+          onClick={() => {
+            askToDelete('light', [name], () => {
+              void deleteLight(light.id);
+            });
+          }}
+        >
+          <IconTrash size={18} />
+        </ActionIcon>
+      </Group>
     </Group>
   );
 }
 
-export function LightsTab({ lights }: { lights: Light[] }) {
+type Props = { lights: Light[]; zones: Zone[] };
+
+export function LightsTab({ lights, zones }: Props) {
+  // The light outlives the open flag, so the title holds through the
+  // slide-out
+  const [edited, setEdited] = useState<Light>();
+  const [opened, { open, close }] = useDisclosure();
+
+  function openDrawer(light: Light): void {
+    setEdited(light);
+    open();
+  }
+
   return (
     <Container size="sm">
       {lights.length === 0 ? (
@@ -42,10 +82,21 @@ export function LightsTab({ lights }: { lights: Light[] }) {
       ) : (
         <Stack>
           {lights.map((light) => (
-            <LightItem key={light.id} light={light} />
+            <LightItem
+              key={light.id}
+              light={light}
+              zones={zones}
+              onEdit={openDrawer}
+            />
           ))}
         </Stack>
       )}
+      <LightDrawer
+        opened={opened}
+        onClose={close}
+        light={edited}
+        zones={zones}
+      />
     </Container>
   );
 }

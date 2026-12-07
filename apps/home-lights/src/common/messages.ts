@@ -22,6 +22,24 @@ const ClientRequestSchema = Type.Union([
     deleteLightIds: Type.Array(Type.Integer()),
   }),
   Type.Object({ type: Type.Literal('deleteLight'), id: Type.Integer() }),
+  // A zone's ID, or null for none
+  Type.Object({
+    type: Type.Literal('setLightZone'),
+    id: Type.Integer(),
+    zoneId: Type.Union([Type.Integer(), Type.Null()]),
+  }),
+  Type.Object({ type: Type.Literal('createZone'), name: Type.String() }),
+  Type.Object({
+    type: Type.Literal('renameZone'),
+    id: Type.Integer(),
+    name: Type.String(),
+  }),
+  Type.Object({ type: Type.Literal('deleteZone'), id: Type.Integer() }),
+  Type.Object({
+    type: Type.Literal('setZonePower'),
+    id: Type.Integer(),
+    power: Type.Boolean(),
+  }),
   Type.Object({
     type: Type.Literal('createPattern'),
     pattern: PatternDraftSchema,
@@ -47,19 +65,24 @@ export const ClientMessageSchema = Type.Intersect([
 export type Settings = { theme: Theme };
 
 // An RVL light is a board, known by its hardware ID. Its channel and name are
-// the board's as of the last commit, and don't follow the board by themselves
+// the board's as of the last commit, and don't follow the board by themselves.
+// A light in no zone has a null zone ID
 export type Light = {
   id: number;
   hardwareId: string;
   channel: number;
   name: string;
+  zoneId: number | null;
 };
 
-// rvlEnabled is whether the server was started with an interface. The lights
-// and the patterns are each in the order they were added
+export type Zone = { id: number; name: string; power: boolean };
+
+// rvlEnabled is whether the server was started with an interface. The zones,
+// the lights and the patterns are each in the order they were added
 export type State = {
   settings: Settings;
   rvlEnabled: boolean;
+  zones: Zone[];
   lights: Light[];
   patterns: Pattern[];
 };

@@ -1,0 +1,28 @@
+/* A zone's row lights up as one. Mantine's accordion lights up its own
+   button alone, which leaves out the switch or trash and the pencil beside
+   it, so that is turned off */
+
+.header {
+  --zone-row-highlight: var(--mantine-color-gray-0);
+}
+
+:where([data-mantine-color-scheme='dark']) .header {
+  --zone-row-highlight: var(--mantine-color-dark-6);
+}
+
+@media (hover: hover) {
+  .header:hover {
+    background-color: var(--zone-row-highlight);
+  }
+}
+
+@media (hover: none) {
+  .header:active {
+    background-color: var(--zone-row-highlight);
+  }
+}
+
+.header .control:hover,
+.header .control:active {
+  background-color: transparent;
+}

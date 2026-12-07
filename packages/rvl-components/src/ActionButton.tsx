@@ -6,14 +6,16 @@ type Props = {
   label: string;
   action: () => Promise<unknown>;
   disabled?: boolean;
+  // The primary color, as a form's confirm button has it
+  filled?: boolean;
 };
 
-export function ActionButton({ label, action, disabled }: Props) {
+export function ActionButton({ label, action, disabled, filled }: Props) {
   const { pending, error, run } = useAction(action);
   return (
     <Stack gap={4}>
       <Button
-        variant="default"
+        variant={filled ? 'filled' : 'default'}
         loading={pending}
         disabled={disabled}
         onClick={() => {

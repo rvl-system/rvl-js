@@ -1,4 +1,4 @@
-import { mkdirSync } from 'node:fs';
+import { existsSync, mkdirSync } from 'node:fs';
 import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
@@ -23,11 +23,17 @@ const STEPS = [
       CHECK (theme IN ('auto', 'light', 'dark'))
   ) STRICT;
   INSERT INTO settings (id) VALUES (1);
+  CREATE TABLE zones (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    name TEXT NOT NULL UNIQUE CHECK (name <> '' AND name = trim(name)),
+    power INTEGER NOT NULL DEFAULT 0 CHECK (power IN (0, 1))
+  ) STRICT;
   CREATE TABLE lights (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     hardware_id TEXT NOT NULL UNIQUE,
     channel INTEGER NOT NULL UNIQUE,
-    name TEXT NOT NULL
+    name TEXT NOT NULL,
+    zone_id INTEGER REFERENCES zones (id) ON DELETE SET NULL
   ) STRICT;
   CREATE TABLE patterns (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -63,8 +69,13 @@ export function runInTransaction(
   }
 }
 
-// SQLite's extended result code for a UNIQUE constraint that failed
+// SQLite's extended result codes for a constraint that failed
 const UNIQUE_VIOLATION = 2067;
+const FOREIGN_KEY_VIOLATION = 787;
+
+function hasErrorCode(error: unknown, code: number): boolean {
+  return error instanceof Error && 'errcode' in error && error.errcode === code;
+}
 
 // Runs a write to a table whose one unique value from a request is its name,
 // and turns the table's refusal of a taken one into the page's words
@@ -75,12 +86,24 @@ export function refuseTakenName<Result>(
   try {
     return write();
   } catch (error) {
-    if (
-      error instanceof Error &&
-      'errcode' in error &&
-      error.errcode === UNIQUE_VIOLATION
-    ) {
+    if (hasErrorCode(error, UNIQUE_VIOLATION)) {
       throw new Error(`"${name}" has already been taken`, { cause: error });
+    }
+    throw error;
+  }
+}
+
+// Runs a write whose one key from a request may point at a row that is gone,
+// and turns the table's refusal into the page's words
+export function refuseMissingKey<Result>(
+  reason: string,
+  write: () => Result
+): Result {
+  try {
+    return write();
+  } catch (error) {
+    if (hasErrorCode(error, FOREIGN_KEY_VIOLATION)) {
+      throw new Error(reason, { cause: error });
     }
     throw error;
   }
@@ -107,7 +130,14 @@ function applyPendingSteps(opened: DatabaseSync): void {
   }
 }
 
+// Says which database is in play, since one made before an edit to the
+// schema is not detected and has to be deleted by hand
 export function openDatabase(): void {
+  console.log(
+    existsSync(DATABASE_FILE)
+      ? `Reading the existing database at ${DATABASE_FILE}`
+      : `No database found, creating one at ${DATABASE_FILE}`
+  );
   mkdirSync(dirname(DATABASE_FILE), { recursive: true });
   const opened = new DatabaseSync(DATABASE_FILE);
   applyPendingSteps(opened);

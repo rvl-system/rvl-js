@@ -133,6 +133,38 @@ export function deleteLight(id: number): Promise<boolean> {
   return sendRequest({ type: 'deleteLight', id }, 'Failed to delete the light');
 }
 
+export function setLightZone(
+  id: number,
+  zoneId: number | null
+): Promise<boolean> {
+  return sendRequest(
+    { type: 'setLightZone', id, zoneId },
+    'Failed to save the light'
+  );
+}
+
+export function createZone(name: string): Promise<boolean> {
+  return sendRequest({ type: 'createZone', name }, 'Failed to create the zone');
+}
+
+export function renameZone(id: number, name: string): Promise<boolean> {
+  return sendRequest(
+    { type: 'renameZone', id, name },
+    'Failed to save the zone'
+  );
+}
+
+export function deleteZone(id: number): Promise<boolean> {
+  return sendRequest({ type: 'deleteZone', id }, 'Failed to delete the zone');
+}
+
+export function setZonePower(id: number, power: boolean): Promise<boolean> {
+  return sendRequest(
+    { type: 'setZonePower', id, power },
+    'Failed to set the zone power'
+  );
+}
+
 export function createPattern(pattern: PatternDraft): Promise<boolean> {
   return sendRequest(
     { type: 'createPattern', pattern },
