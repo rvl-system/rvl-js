@@ -12,7 +12,7 @@ import { IconChevronDown, IconChevronUp } from '@tabler/icons-react';
 import { useState } from 'react';
 import {
   type Color,
-  convertTemperatureToRgb,
+  convertColorToRgb,
   SATURATION_RANGE,
   TEMPERATURE_RANGE,
 } from 'rvl-color';
@@ -46,13 +46,8 @@ const FIRST_TEMPERATURE: Temperature = {
 };
 
 function formatCssColor(color: Color): string {
-  if (color.type === 'temperature') {
-    const { red, green, blue } = convertTemperatureToRgb(color.temperature);
-    return `rgb(${red} ${green} ${blue})`;
-  }
-  // A hue and a saturation at full value: CSS's lightness falls from white
-  // to the pure hue as the saturation rises
-  return `hsl(${color.hue} 100% ${100 - 50 * color.saturation}%)`;
+  const { red, green, blue } = convertColorToRgb(color);
+  return `rgb(${red} ${green} ${blue})`;
 }
 
 type Props = {

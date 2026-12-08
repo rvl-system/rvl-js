@@ -265,7 +265,6 @@ export function setAnimationParameters(
   );
 }
 
-// eslint-disable-next-line import-integrity/no-test-only-imports -- temporary: joins the entry point with the home-lights rewrite, which turns lights off
 export function setOff(
   channel: number,
   options: SceneOptions = {}

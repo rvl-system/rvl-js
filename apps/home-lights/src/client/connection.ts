@@ -4,6 +4,7 @@ import { connectToSetup } from 'rvl-setup/client';
 
 import {
   type ClientRequest,
+  type LightPattern,
   type ServerMessage,
   SOCKET_PATH,
   type Theme,
@@ -187,4 +188,34 @@ export function deletePattern(id: number): Promise<boolean> {
     { type: 'deletePattern', id },
     'Failed to delete the pattern'
   );
+}
+
+export function createScene(
+  zoneId: number,
+  name: string,
+  lightPatterns: LightPattern[]
+): Promise<boolean> {
+  return sendRequest(
+    { type: 'createScene', zoneId, name, lightPatterns },
+    'Failed to create the scene'
+  );
+}
+
+export function updateScene(
+  id: number,
+  name: string,
+  lightPatterns: LightPattern[]
+): Promise<boolean> {
+  return sendRequest(
+    { type: 'updateScene', id, name, lightPatterns },
+    'Failed to save the scene'
+  );
+}
+
+export function deleteScene(id: number): Promise<boolean> {
+  return sendRequest({ type: 'deleteScene', id }, 'Failed to delete the scene');
+}
+
+export function selectScene(id: number): Promise<boolean> {
+  return sendRequest({ type: 'selectScene', id }, 'Failed to select the scene');
 }

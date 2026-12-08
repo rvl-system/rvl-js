@@ -1,4 +1,5 @@
 export { ActionButton } from './ActionButton.tsx';
+export { ChoiceField } from './ChoiceField.tsx';
 export { ColorField } from './ColorField.tsx';
 export { DrawerFooter, FormDrawer } from './FormDrawer.tsx';
 export { NameField } from './NameField.tsx';

@@ -1,21 +1,15 @@
-import { Select, Stack } from '@mantine/core';
+import { Stack } from '@mantine/core';
 import { useState } from 'react';
-import { ActionButton, DrawerFooter, FormDrawer } from 'rvl-components';
+import {
+  ActionButton,
+  ChoiceField,
+  DrawerFooter,
+  FormDrawer,
+} from 'rvl-components';
 
 import { type Light, type Zone } from '../common/messages.ts';
 import { formatLightName } from '../common/rvlLights.ts';
 import { setLightZone } from './connection.ts';
-
-// The option for no zone. A zone's option is its ID, which is never a word
-const UNASSIGNED = 'unassigned';
-
-function formatZoneOption(zoneId: number | null): string {
-  return zoneId === null ? UNASSIGNED : String(zoneId);
-}
-
-function parseZoneOption(option: string): number | null {
-  return option === UNASSIGNED ? null : Number(option);
-}
 
 type FormProps = { light: Light; zones: Zone[]; onSaved: () => void };
 
@@ -32,22 +26,12 @@ function LightForm({ light, zones, onSaved }: FormProps) {
   return (
     <>
       <Stack flex={1}>
-        <Select
+        <ChoiceField
           label="Zone"
-          data={[
-            { value: UNASSIGNED, label: 'Unassigned' },
-            ...zones.map((zone) => ({
-              value: formatZoneOption(zone.id),
-              label: zone.name,
-            })),
-          ]}
-          value={formatZoneOption(zoneId)}
-          allowDeselect={false}
-          onChange={(option) => {
-            if (option !== null) {
-              setZoneId(parseZoneOption(option));
-            }
-          }}
+          noneLabel="Unassigned"
+          choices={zones}
+          defaultValue={light.zoneId}
+          onChange={setZoneId}
         />
       </Stack>
       <DrawerFooter>

@@ -30,6 +30,14 @@ import {
   getPatterns,
   updatePattern,
 } from './patterns.ts';
+import { refreshLights } from './refresh.ts';
+import {
+  createScene,
+  deleteScene,
+  getScenes,
+  selectScene,
+  updateScene,
+} from './scenes.ts';
 import { getSettings, setTheme } from './settings.ts';
 import {
   createZone,
@@ -65,6 +73,7 @@ function getState(): State {
     settings: getSettings(),
     rvlEnabled,
     zones: getZones(),
+    scenes: getScenes(),
     lights: getLights(),
     patterns: getPatterns(),
   };
@@ -76,8 +85,8 @@ function send(socket: Socket, message: ServerMessage): void {
   }
 }
 
-function broadcastState(): void {
-  const message: ServerMessage = { type: 'state', state: getState() };
+function broadcastState(state: State): void {
+  const message: ServerMessage = { type: 'state', state };
   for (const client of clients) {
     send(client, message);
   }
@@ -139,6 +148,18 @@ function applyRequest(
     case 'setZonePower':
       setZonePower(request.id, request.power);
       break;
+    case 'createScene':
+      createScene(request.zoneId, request.name, request.lightPatterns);
+      break;
+    case 'updateScene':
+      updateScene(request.id, request.name, request.lightPatterns);
+      break;
+    case 'deleteScene':
+      deleteScene(request.id);
+      break;
+    case 'selectScene':
+      selectScene(request.id);
+      break;
     case 'createPattern':
       createPattern(request.pattern);
       break;
@@ -178,8 +199,14 @@ function handleMessage(socket: Socket, message: unknown): void {
     send(socket, { type: 'result', requestId, error: reason });
     return;
   }
-  broadcastState();
+  // One read, so what the pages show and what the lights are sent agree. A
+  // throw in the refresh is a bug, not a refused request
+  const state = getState();
+  broadcastState(state);
   send(socket, { type: 'result', requestId });
+  if (message.type !== 'setTheme') {
+    refreshLights(state);
+  }
 }
 
 async function serveBuiltClient(server: FastifyInstance): Promise<void> {
@@ -253,6 +280,7 @@ export async function startServer({
       onBoardsChange: storeFleetBoards,
     });
   }
+  refreshLights(getState());
   await server.listen({ port, host: '0.0.0.0' });
   return server;
 }

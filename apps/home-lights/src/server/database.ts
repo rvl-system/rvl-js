@@ -13,6 +13,9 @@ const DATABASE_FILE = join(homedir(), '.homelights', 'db.sqlite');
 // A light's channel has no range check: a commit parks a light on a negative
 // one before giving it its new channel.
 //
+// A light with no row in scene_lights is off in that scene, so a light that
+// joins a zone joins its scenes as off with nothing written.
+//
 // AUTOINCREMENT, so an ID is never handed out twice. Without it the newest
 // row's ID goes to the next row once that row is deleted, and a drawer still
 // open on the old one would save over the new
@@ -26,7 +29,8 @@ const STEPS = [
   CREATE TABLE zones (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE CHECK (name <> '' AND name = trim(name)),
-    power INTEGER NOT NULL DEFAULT 0 CHECK (power IN (0, 1))
+    power INTEGER NOT NULL DEFAULT 0 CHECK (power IN (0, 1)),
+    current_scene_id INTEGER REFERENCES scenes (id) ON DELETE SET NULL
   ) STRICT;
   CREATE TABLE lights (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -40,7 +44,30 @@ const STEPS = [
     name TEXT NOT NULL UNIQUE CHECK (name <> '' AND name = trim(name)),
     type TEXT NOT NULL CHECK (type IN ('solid')),
     fields TEXT NOT NULL CHECK (json_valid(fields))
-  ) STRICT;`,
+  ) STRICT;
+  CREATE TABLE scenes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    zone_id INTEGER NOT NULL REFERENCES zones (id) ON DELETE CASCADE,
+    name TEXT NOT NULL CHECK (name <> '' AND name = trim(name)),
+    UNIQUE (zone_id, name)
+  ) STRICT;
+  CREATE TABLE scene_lights (
+    scene_id INTEGER NOT NULL REFERENCES scenes (id) ON DELETE CASCADE,
+    light_id INTEGER NOT NULL REFERENCES lights (id) ON DELETE CASCADE,
+    pattern_id INTEGER NOT NULL REFERENCES patterns (id) ON DELETE CASCADE,
+    PRIMARY KEY (scene_id, light_id)
+  ) STRICT;
+  CREATE TRIGGER scene_light_in_zone BEFORE INSERT ON scene_lights
+  WHEN (SELECT zone_id FROM lights WHERE id = NEW.light_id)
+    IS NOT (SELECT zone_id FROM scenes WHERE id = NEW.scene_id)
+  BEGIN
+    SELECT RAISE(ABORT, 'A light of the scene is no longer in its zone');
+  END;
+  CREATE TRIGGER light_leaves_zone_scenes AFTER UPDATE OF zone_id ON lights
+  WHEN NEW.zone_id IS NOT OLD.zone_id
+  BEGIN
+    DELETE FROM scene_lights WHERE light_id = NEW.id;
+  END;`,
 ];
 
 let database: DatabaseSync | undefined;

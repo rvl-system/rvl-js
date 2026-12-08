@@ -11,6 +11,14 @@ export const THEMES = ['auto', 'light', 'dark'] as const;
 
 export type Theme = (typeof THEMES)[number];
 
+// A light's pattern in a scene. A light of the scene's zone with none is off
+const LightPatternSchema = Type.Object({
+  lightId: Type.Integer(),
+  patternId: Type.Integer(),
+});
+
+export type LightPattern = Type.Static<typeof LightPatternSchema>;
+
 const ClientRequestSchema = Type.Union([
   Type.Object({ type: Type.Literal('setTheme'), theme: Type.Enum(THEMES) }),
   Type.Object({ type: Type.Literal('rebootServer') }),
@@ -40,6 +48,20 @@ const ClientRequestSchema = Type.Union([
     id: Type.Integer(),
     power: Type.Boolean(),
   }),
+  Type.Object({
+    type: Type.Literal('createScene'),
+    zoneId: Type.Integer(),
+    name: Type.String(),
+    lightPatterns: Type.Array(LightPatternSchema),
+  }),
+  Type.Object({
+    type: Type.Literal('updateScene'),
+    id: Type.Integer(),
+    name: Type.String(),
+    lightPatterns: Type.Array(LightPatternSchema),
+  }),
+  Type.Object({ type: Type.Literal('deleteScene'), id: Type.Integer() }),
+  Type.Object({ type: Type.Literal('selectScene'), id: Type.Integer() }),
   Type.Object({
     type: Type.Literal('createPattern'),
     pattern: PatternDraftSchema,
@@ -75,14 +97,29 @@ export type Light = {
   zoneId: number | null;
 };
 
-export type Zone = { id: number; name: string; power: boolean };
+// A zone with no current scene has a null one
+export type Zone = {
+  id: number;
+  name: string;
+  power: boolean;
+  currentSceneId: number | null;
+};
+
+export type Scene = {
+  id: number;
+  zoneId: number;
+  name: string;
+  lightPatterns: LightPattern[];
+};
 
 // rvlEnabled is whether the server was started with an interface. The zones,
-// the lights and the patterns are each in the order they were added
+// the scenes, the lights and the patterns are each in the order they were
+// added
 export type State = {
   settings: Settings;
   rvlEnabled: boolean;
   zones: Zone[];
+  scenes: Scene[];
   lights: Light[];
   patterns: Pattern[];
 };

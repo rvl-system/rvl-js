@@ -4,21 +4,24 @@ import { type Zone } from '../common/messages.ts';
 import { getDatabase, refuseTakenName } from './database.ts';
 
 function readZone(row: Record<string, SQLOutputValue>): Zone {
-  const { id, name, power } = row;
+  const { id, name, power, currentSceneId } = row;
   if (
     typeof id !== 'number' ||
     typeof name !== 'string' ||
-    typeof power !== 'number'
+    typeof power !== 'number' ||
+    (typeof currentSceneId !== 'number' && currentSceneId !== null)
   ) {
     throw new Error('The database has a zone that cannot be read');
   }
-  return { id, name, power: power === 1 };
+  return { id, name, power: power === 1, currentSceneId };
 }
 
 // In the order they were added
 export function getZones(): Zone[] {
   return getDatabase()
-    .prepare('SELECT id, name, power FROM zones ORDER BY id')
+    .prepare(
+      'SELECT id, name, power, current_scene_id AS currentSceneId FROM zones ORDER BY id'
+    )
     .all()
     .map(readZone);
 }

@@ -129,7 +129,12 @@ export function App() {
           <Box pb={BOTTOM_INSET}>
             <RvlBanners lights={state.lights} />
             <Tabs.Panel value="zones">
-              <ZonesTab zones={state.zones} />
+              <ZonesTab
+                zones={state.zones}
+                scenes={state.scenes}
+                lights={state.lights}
+                patterns={state.patterns}
+              />
             </Tabs.Panel>
             <Tabs.Panel value="patterns">
               <PatternsTab patterns={state.patterns} />

@@ -6,7 +6,7 @@ import {
 } from 'rvl-node';
 
 import { type Animation, type Settings } from '../common/messages.ts';
-import { convertToFirmwareColor } from './color.ts';
+import { convertHexToFirmwareColor } from './color.ts';
 
 type Sweep = AnimationLayer['h'];
 // The layers under the pulse's, top first
@@ -53,11 +53,11 @@ function calculateDistancePeriod(pixelCount: number, span: number): number {
 // One color over the whole column. It goes in each b, since a layer that
 // doesn't move shows only half of an a
 function buildSolidLayer(hex: string): AnimationLayer {
-  const color = convertToFirmwareColor(hex);
+  const color = convertHexToFirmwareColor(hex);
   const layer = createEmptyAnimation();
-  layer.h.b = color.h;
-  layer.s.b = color.s;
-  layer.v.b = color.v;
+  layer.h.b = color.hue;
+  layer.s.b = color.saturation;
+  layer.v.b = color.value;
   return layer;
 }
 
@@ -73,17 +73,25 @@ function buildShiftScene(
   settings: Settings,
   pixelCount: number
 ): AnimationParameters {
-  const near = convertToFirmwareColor(settings.shiftFirstColor);
-  const far = convertToFirmwareColor(settings.shiftSecondColor);
+  const near = convertHexToFirmwareColor(settings.shiftFirstColor);
+  const far = convertHexToFirmwareColor(settings.shiftSecondColor);
   // In phase steps: what a column covers, and how far that runs past each
   // color
   const span = Math.round((HALF_CYCLE * settings.shiftCoverage) / 100);
   const bleed = Math.round((span - HALF_CYCLE) / 2);
 
   const opaque = createEmptyAnimation();
-  opaque.h = buildSweep(near.h, calculateShortHueChange(near.h, far.h), bleed);
-  opaque.s = buildSweep(near.s, far.s - near.s, bleed);
-  opaque.v = buildSweep(near.v, far.v - near.v, bleed);
+  opaque.h = buildSweep(
+    near.hue,
+    calculateShortHueChange(near.hue, far.hue),
+    bleed
+  );
+  opaque.s = buildSweep(
+    near.saturation,
+    far.saturation - near.saturation,
+    bleed
+  );
+  opaque.v = buildSweep(near.value, far.value - near.value, bleed);
   opaque.a.b = 255;
 
   const fading = createEmptyAnimation();
