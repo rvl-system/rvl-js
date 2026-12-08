@@ -66,6 +66,17 @@ function parseJson(text: string): unknown {
   }
 }
 
+// Logged as well as answered, so a refusal can be read in the host's own
+// log. A message that fails its schema is logged by its own warning
+function refuseRequest(
+  socket: Socket,
+  { type, requestId }: ClientMessage,
+  error: string
+): void {
+  console.error(`Refused ${type}: ${error}`);
+  send(socket, { type: 'result', requestId, error });
+}
+
 async function handleRequest(
   socket: Socket,
   message: ClientMessage
@@ -77,12 +88,11 @@ async function handleRequest(
         : await configureBoard(message);
     send(socket, { type: 'result', requestId: message.requestId, board });
   } catch (error) {
-    const reason = error instanceof Error ? error.message : 'Unknown error';
-    send(socket, {
-      type: 'result',
-      requestId: message.requestId,
-      error: reason,
-    });
+    refuseRequest(
+      socket,
+      message,
+      error instanceof Error ? error.message : 'Unknown error'
+    );
   }
 }
 

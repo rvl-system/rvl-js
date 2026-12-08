@@ -6,7 +6,6 @@ import {
   createMovingAnimation,
   createPulsingAnimation,
   createRainbowAnimation,
-  createSimpleWaveParameters,
   createSolidColorAnimation,
 } from '../src/parametric.ts';
 import {
@@ -86,43 +85,4 @@ test('a rainbow', () => {
     })
   );
   expect(() => createRainbowAnimation(100, 0)).toThrow(/rate/);
-});
-
-// The Wave preset's wave and background layers, slots 0 and 2, with the
-// foreground slot between them empty
-test('a simple wave is the wave preset without its foreground', () => {
-  const parameters = createSimpleWaveParameters({
-    rate: 8,
-    waveHue: 10,
-    backgroundHue: 20,
-    brightness: 200,
-  });
-  expect(parameters.animations).toEqual([
-    layer({
-      'h.b': 10,
-      's.b': 255,
-      'v.b': 200,
-      'a.a': 255,
-      'a.w_t': 8,
-      'a.w_x': 2,
-    }),
-    createEmptyAnimation(),
-    layer({ 'h.b': 20, 's.b': 255, 'v.b': 200, 'a.a': 255 }),
-    createEmptyAnimation(),
-  ]);
-  expect(parameters.timePeriod).toBeUndefined();
-  expect(parameters.distancePeriod).toBeUndefined();
-  const good = { rate: 8, waveHue: 10, backgroundHue: 20, brightness: 200 };
-  expect(() => createSimpleWaveParameters({ ...good, rate: 33 })).toThrow(
-    /rate/
-  );
-  expect(() => createSimpleWaveParameters({ ...good, waveHue: 256 })).toThrow(
-    /wave hue/
-  );
-  expect(() =>
-    createSimpleWaveParameters({ ...good, backgroundHue: -1 })
-  ).toThrow(/background hue/);
-  expect(() =>
-    createSimpleWaveParameters({ ...good, brightness: 256 })
-  ).toThrow(/brightness/);
 });

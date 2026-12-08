@@ -3,6 +3,9 @@ export { on } from './events.ts';
 export {
   createColorCycleAnimation,
   createEmptyAnimation,
+  createMovingAnimation,
+  createPulsingAnimation,
+  createRainbowAnimation,
   createSolidColorAnimation,
 } from './parametric.ts';
 export { setAnimationParameters, setOff } from './protocols/animation.ts';

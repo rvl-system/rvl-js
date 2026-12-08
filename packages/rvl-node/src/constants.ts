@@ -4,5 +4,6 @@ export {
   FRAME_PERIOD,
   NICKNAME_LENGTH,
   PROPERTY_RANGES,
+  RATE_RANGE,
   SCENE_LEAD_FRAMES,
 } from './config.ts';

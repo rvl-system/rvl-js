@@ -9,7 +9,7 @@ import {
   Stack,
 } from '@mantine/core';
 import { IconChevronDown, IconChevronUp } from '@tabler/icons-react';
-import { useState } from 'react';
+import { useRef, useState } from 'react';
 import {
   type Color,
   convertColorToRgb,
@@ -69,6 +69,14 @@ export function ColorField({ label, defaultValue, onChange }: Props) {
     defaultValue.type === 'temperature' ? defaultValue : FIRST_TEMPERATURE
   );
   const color = mode === 'hueSaturation' ? hueSaturation : temperature;
+  const wrapper = useRef<HTMLDivElement>(null);
+
+  // To the top of whatever scrolls around it, with its controls below, as
+  // far as that can scroll. Only once the controls are there, since until
+  // then there may be nothing to scroll
+  function scrollToTop(): void {
+    wrapper.current?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
 
   function changeHueSaturation(changed: HueSaturation): void {
     setHueSaturation(changed);
@@ -81,7 +89,7 @@ export function ColorField({ label, defaultValue, onChange }: Props) {
   }
 
   return (
-    <Input.Wrapper label={label}>
+    <Input.Wrapper ref={wrapper} label={label}>
       <Stack gap="sm" align="flex-start">
         <Button
           variant="default"
@@ -96,7 +104,15 @@ export function ColorField({ label, defaultValue, onChange }: Props) {
         >
           <ColorSwatch color={formatCssColor(color)} size={22} w={96} />
         </Button>
-        <Collapse expanded={opened} w="100%">
+        <Collapse
+          expanded={opened}
+          w="100%"
+          onTransitionEnd={() => {
+            if (opened) {
+              scrollToTop();
+            }
+          }}
+        >
           <Stack gap="sm">
             <SegmentedControl
               fullWidth
@@ -111,6 +127,8 @@ export function ColorField({ label, defaultValue, onChange }: Props) {
                 onChange(
                   next === 'hueSaturation' ? hueSaturation : temperature
                 );
+                // After the other mode's controls are drawn
+                requestAnimationFrame(scrollToTop);
               }}
             />
             {mode === 'hueSaturation' ? (

@@ -1,8 +1,14 @@
 // A pattern as the page and the server pass it, with a color's ranges from
-// rvl-color, where the color field reads them too
+// rvl-color and a rate's from rvl-node, where the fields read them too
 
 import { HUE_RANGE, SATURATION_RANGE, TEMPERATURE_RANGE } from 'rvl-color';
+import { RATE_RANGE } from 'rvl-node/constants';
 import { Type } from 'typebox';
+
+// The page's Spacing: the scene's distance period, in pixels per cycle. The
+// app's own range, inside the 1 to 255 a scene takes
+export const DISTANCE_PERIOD_RANGE = { min: 8, max: 128 } as const;
+export const DISTANCE_PERIOD_STEP = 8;
 
 // A pattern's fields are stored as they arrive, so each object here refuses a
 // property it doesn't name. A color has no value of its own, for one
@@ -32,19 +38,63 @@ const ColorSchema = Type.Union([
   ),
 ]);
 
+// Whole numbers, since a scene's bytes take no fraction. Within what every
+// builder takes, so no stored pattern can make one throw
+const RateSchema = Type.Integer({
+  minimum: RATE_RANGE.min,
+  maximum: RATE_RANGE.max,
+});
+
+const DistancePeriodSchema = Type.Integer({
+  minimum: DISTANCE_PERIOD_RANGE.min,
+  maximum: DISTANCE_PERIOD_RANGE.max,
+});
+
 // A pattern before it has an ID: its name, its type and that type's own
-// fields. One member for now, and one more for each type that joins
+// fields
 export const PatternDraftSchema = Type.Union([
+  Type.Object(
+    { name: Type.String(), type: Type.Literal('solid'), color: ColorSchema },
+    CLOSED
+  ),
   Type.Object(
     {
       name: Type.String(),
-      type: Type.Literal('solid'),
+      type: Type.Literal('pulse'),
+      rate: RateSchema,
       color: ColorSchema,
+    },
+    CLOSED
+  ),
+  Type.Object(
+    {
+      name: Type.String(),
+      type: Type.Literal('rainbow'),
+      rate: RateSchema,
+      distancePeriod: DistancePeriodSchema,
+    },
+    CLOSED
+  ),
+  Type.Object(
+    { name: Type.String(), type: Type.Literal('colorCycle'), rate: RateSchema },
+    CLOSED
+  ),
+  Type.Object(
+    {
+      name: Type.String(),
+      type: Type.Literal('wave'),
+      rate: RateSchema,
+      distancePeriod: DistancePeriodSchema,
+      waveColor: ColorSchema,
+      foregroundColor: ColorSchema,
+      backgroundColor: ColorSchema,
     },
     CLOSED
   ),
 ]);
 
 export type PatternDraft = Type.Static<typeof PatternDraftSchema>;
+
+export type PatternType = PatternDraft['type'];
 
 export type Pattern = PatternDraft & { id: number };

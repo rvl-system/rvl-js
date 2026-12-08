@@ -42,7 +42,8 @@ const STEPS = [
   CREATE TABLE patterns (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE CHECK (name <> '' AND name = trim(name)),
-    type TEXT NOT NULL CHECK (type IN ('solid')),
+    type TEXT NOT NULL
+      CHECK (type IN ('solid', 'pulse', 'rainbow', 'colorCycle', 'wave')),
     fields TEXT NOT NULL CHECK (json_valid(fields))
   ) STRICT;
   CREATE TABLE scenes (

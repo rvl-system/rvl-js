@@ -74,6 +74,10 @@ const MAX_PIXEL_COUNT = 300;
 // The largest value the current limit's 16-bit field on the wire holds, in mA
 const MAX_CURRENT_LIMIT = 65535;
 
+// The rate the color cycle, pulsing and rainbow builders take, a step of the
+// phase per frame. The moving builder also takes 0
+export const RATE_RANGE = { min: 1, max: 32 } as const;
+
 // What a board takes for each numeric property
 export const PROPERTY_RANGES = {
   channel: { min: 0, max: NUM_CHANNELS - 1 },

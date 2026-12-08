@@ -1,25 +1,9 @@
-import { convertColorToRgb, convertRgbToFirmwareColor } from 'rvl-color';
-import {
-  type AnimationLayer,
-  createSolidColorAnimation,
-  setAnimationParameters,
-  setOff,
-} from 'rvl-node';
+import { setAnimationParameters, setOff } from 'rvl-node';
 import { PROPERTY_RANGES } from 'rvl-node/constants';
 
 import { type State } from '../common/messages.ts';
 import { type Pattern } from '../common/patterns.ts';
-
-// A light that is on is at full brightness
-const FULL_ALPHA = 255;
-
-// The color the pattern's swatch shows, as near as a strip can show it
-function buildSolidLayer(pattern: Pattern): AnimationLayer {
-  const { hue, saturation } = convertRgbToFirmwareColor(
-    convertColorToRgb(pattern.color)
-  );
-  return createSolidColorAnimation(hue, saturation, FULL_ALPHA);
-}
+import { buildPatternScene } from './patternScenes.ts';
 
 // A light is lit when its zone is on and the zone's current scene gives it a
 // pattern. Every other light is off, and so is one in no zone
@@ -63,8 +47,6 @@ export function refreshLights(state: State): void {
     const pattern = lit.get(channel);
     void (pattern === undefined
       ? setOff(channel)
-      : setAnimationParameters(channel, {
-          animations: [buildSolidLayer(pattern)],
-        }));
+      : setAnimationParameters(channel, buildPatternScene(pattern)));
   }
 }

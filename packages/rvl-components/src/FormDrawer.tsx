@@ -8,8 +8,14 @@ type Props = {
   children: ReactNode;
 };
 
+// Mantine's header height, which its title on one line never grows past, and
+// a little room under it
+const HEADER_CLEARANCE =
+  'calc(3.75rem * var(--mantine-scale) + var(--mantine-spacing-xs))';
+
 // A drawer on the right for a form that confirms once. Its body fills what
-// the title leaves, so a DrawerFooter sits at the bottom of a short form too
+// the title leaves, so a DrawerFooter sits at the bottom of a short form too.
+// A field scrolled into view stops clear of the header, which stays on top
 export function FormDrawer({ opened, onClose, title, children }: Props) {
   return (
     <Drawer
@@ -19,7 +25,17 @@ export function FormDrawer({ opened, onClose, title, children }: Props) {
       size="md"
       title={title}
       styles={{
-        content: { display: 'flex', flexDirection: 'column' },
+        content: {
+          display: 'flex',
+          flexDirection: 'column',
+          scrollPaddingTop: HEADER_CLEARANCE,
+        },
+        title: {
+          minWidth: 0,
+          overflow: 'hidden',
+          textOverflow: 'ellipsis',
+          whiteSpace: 'nowrap',
+        },
         body: { flex: 1, display: 'flex', flexDirection: 'column' },
       }}
     >

@@ -15,8 +15,7 @@ import { type Pattern } from '../common/patterns.ts';
 import { askToDelete } from './askToDelete.tsx';
 import { deletePattern } from './connection.ts';
 import { PatternDrawer } from './PatternDrawer.tsx';
-
-const TYPE_LABELS: Record<Pattern['type'], string> = { solid: 'Solid' };
+import { PATTERN_TYPE_LABELS } from './patternTypes.ts';
 
 type ItemProps = { pattern: Pattern; onEdit: (pattern: Pattern) => void };
 
@@ -28,7 +27,7 @@ function PatternItem({ pattern, onEdit }: ItemProps) {
           {pattern.name}
         </Text>
         <Text size="sm" c="dimmed">
-          {TYPE_LABELS[pattern.type]}
+          {PATTERN_TYPE_LABELS[pattern.type]}
         </Text>
       </Box>
       <Group gap="xs" wrap="nowrap">

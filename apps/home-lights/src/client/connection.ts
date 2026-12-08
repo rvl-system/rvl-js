@@ -96,7 +96,12 @@ function sendRequest(
 ): Promise<boolean> {
   return new Promise((resolve) => {
     const fail = (serverError?: string) => {
-      notifications.show({ color: 'red', message: serverError ?? failure });
+      // An error stays until it is dismissed, so it can be read
+      notifications.show({
+        color: 'red',
+        message: serverError ?? failure,
+        autoClose: false,
+      });
       resolve(false);
     };
     if (socket?.readyState !== WebSocket.OPEN) {

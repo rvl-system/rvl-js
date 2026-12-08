@@ -172,6 +172,17 @@ function applyRequest(
   }
 }
 
+// Logged as well as answered, so a refusal can be read in the server's own
+// log. A message that fails its schema is logged by its own warning
+function refuseRequest(
+  socket: Socket,
+  { type, requestId }: { type: string; requestId: number },
+  error: string
+): void {
+  console.error(`Refused ${type}: ${error}`);
+  send(socket, { type: 'result', requestId, error });
+}
+
 // A handler runs to its end before the next message is read, so requests
 // are handled one at a time. A request that fails its schema is still
 // answered when its number can be read, so the page isn't left waiting
@@ -195,8 +206,11 @@ function handleMessage(socket: Socket, message: unknown): void {
   try {
     applyRequest(message);
   } catch (error) {
-    const reason = error instanceof Error ? error.message : 'Unknown error';
-    send(socket, { type: 'result', requestId, error: reason });
+    refuseRequest(
+      socket,
+      message,
+      error instanceof Error ? error.message : 'Unknown error'
+    );
     return;
   }
   // One read, so what the pages show and what the lights are sent agree. A
