@@ -8,7 +8,7 @@ import { type Device, type StagedLight } from './stagedLights.ts';
 // The server's file that names the bridge, as the page shows its path
 export const HUE_BRIDGE_FILE = '~/.homelights/hue-bridge.json';
 
-function selectHueLights(lights: Light[]): HueLight[] {
+export function selectHueLights(lights: Light[]): HueLight[] {
   return lights.filter((light): light is HueLight => light.kind === 'hue');
 }
 

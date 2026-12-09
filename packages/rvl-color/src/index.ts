@@ -54,6 +54,38 @@ export function convertColorToRgb(color: Color): Rgb {
   };
 }
 
+// A color's place on the CIE chart, each 0 to 1, as a Philips Hue bulb takes
+// one
+export type Xy = { x: number; y: number };
+
+const XY_PLACES = 10_000;
+
+// sRGB's own conversion, which Signify's "Color Conversion Formulas" gives in
+// its prose, so a bulb shows what the screen shows. Its SDK extract's wider
+// matrix would show a bulb more saturated than the swatch. Black has no
+// place on the chart, and no swatch is black
+export function convertRgbToXy(rgb: Rgb): Xy {
+  const [red, green, blue] = [rgb.red, rgb.green, rgb.blue].map(
+    (channel) => decodeChannel(channel) / 255
+  );
+  const x = red * 0.4124 + green * 0.3576 + blue * 0.1805;
+  const y = red * 0.2126 + green * 0.7152 + blue * 0.0722;
+  const z = red * 0.0193 + green * 0.1192 + blue * 0.9505;
+  const sum = x + y + z;
+  if (sum === 0) {
+    throw new Error('Black has no xy');
+  }
+  const round = (value: number) =>
+    Math.round((value / sum) * XY_PLACES) / XY_PLACES;
+  return { x: round(x), y: round(y) };
+}
+
+// A white's temperature in mirek, the unit a Philips Hue bulb takes it in.
+// Each bulb turns it into light by its own conversion
+export function convertTemperatureToMirek(temperature: number): number {
+  return Math.round(1_000_000 / temperature);
+}
+
 // A color in the space the firmware renders in, FastLED's hsv2rgb_spectrum,
 // each component an integer from 0 to 255
 type FirmwareColor = { hue: number; saturation: number; value: number };

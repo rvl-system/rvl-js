@@ -31,6 +31,10 @@ import {
   storeFleetBoards,
 } from './lights.ts';
 import {
+  refusePatternsLightsCantUse,
+  refuseTypeLightsCantUse,
+} from './patternChecks.ts';
+import {
   createPattern,
   deletePattern,
   getPatterns,
@@ -159,9 +163,11 @@ function applyRequest(
       setZonePower(request.id, request.power);
       break;
     case 'createScene':
+      refusePatternsLightsCantUse(request.lightPatterns);
       createScene(request.zoneId, request.name, request.lightPatterns);
       break;
     case 'updateScene':
+      refusePatternsLightsCantUse(request.lightPatterns);
       updateScene(request.id, request.name, request.lightPatterns);
       break;
     case 'deleteScene':
@@ -174,6 +180,7 @@ function applyRequest(
       createPattern(request.pattern);
       break;
     case 'updatePattern':
+      refuseTypeLightsCantUse(request.id, request.pattern.type);
       updatePattern(request.id, request.pattern);
       break;
     case 'deletePattern':

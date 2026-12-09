@@ -49,8 +49,8 @@ type Props = {
   zones: Zone[];
 };
 
-// A light's zone, its one setting in the app. Its name and channel are its
-// board's, set in Setup
+// A light's zone, its one setting in the app. Its name, and a strip's
+// channel, are its device's
 export function LightDrawer({ opened, onClose, light, zones }: Props) {
   return (
     <FormDrawer

@@ -8,6 +8,7 @@ import {
   NameField,
 } from 'rvl-components';
 
+import { canKindUsePatternType } from '../common/lightKinds.ts';
 import { type Light, type Scene } from '../common/messages.ts';
 import { type Pattern } from '../common/patterns.ts';
 import { createScene, updateScene } from './connection.ts';
@@ -97,7 +98,9 @@ function SceneForm({
               <ChoiceField
                 label="Pattern"
                 noneLabel="Off"
-                choices={patterns}
+                choices={patterns.filter(({ type }) =>
+                  canKindUsePatternType(light.kind, type)
+                )}
                 defaultValue={patternIds.get(light.id) ?? null}
                 onChange={(patternId) => {
                   pickPattern(light.id, patternId);

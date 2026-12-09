@@ -35,3 +35,16 @@ export const ConnectivityListingSchema = Type.Object({
     })
   ),
 });
+
+// What a batch of lights' states is answered with, whatever its status. Each
+// light taken is in `data`, and an error names its light only in its
+// description
+export const BatchAnswerSchema = Type.Object({
+  data: Type.Array(Type.Object({ rid: Type.String() })),
+  errors: Type.Array(
+    Type.Object({
+      description: Type.String(),
+      error_code: Type.Optional(Type.String()),
+    })
+  ),
+});

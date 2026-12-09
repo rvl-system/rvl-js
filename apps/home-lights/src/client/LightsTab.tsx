@@ -33,19 +33,16 @@ function LightItem({ light, zones, onEdit }: ItemProps) {
         </Text>
       </Box>
       <Group gap="xs" wrap="nowrap">
-        {/* A bulb has no zone until a bulb is sent its state */}
-        {light.kind === 'rvl' && (
-          <ActionIcon
-            variant="subtle"
-            color="gray"
-            aria-label={`Edit ${name}`}
-            onClick={() => {
-              onEdit(light);
-            }}
-          >
-            <IconPencil size={18} />
-          </ActionIcon>
-        )}
+        <ActionIcon
+          variant="subtle"
+          color="gray"
+          aria-label={`Edit ${name}`}
+          onClick={() => {
+            onEdit(light);
+          }}
+        >
+          <IconPencil size={18} />
+        </ActionIcon>
         <ActionIcon
           variant="subtle"
           color="gray"

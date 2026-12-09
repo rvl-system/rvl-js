@@ -7,7 +7,17 @@ import {
   NameField,
 } from 'rvl-components';
 
-import { type Pattern, type PatternDraft } from '../common/patterns.ts';
+import {
+  canKindUsePatternType,
+  listKindsUsingPattern,
+  SOLID_FOR_BULBS,
+} from '../common/lightKinds.ts';
+import { type Light, type Scene } from '../common/messages.ts';
+import {
+  type Pattern,
+  type PatternDraft,
+  type PatternType,
+} from '../common/patterns.ts';
 import { createPattern, updatePattern } from './connection.ts';
 import { PatternFields } from './PatternFields.tsx';
 import {
@@ -16,11 +26,6 @@ import {
   PATTERN_TYPES,
   type PatternFields as Fields,
 } from './patternTypes.ts';
-
-const TYPE_OPTIONS = PATTERN_TYPES.map((type) => ({
-  value: type,
-  label: PATTERN_TYPE_LABELS[type],
-}));
 
 type Opening = {
   // The pattern being edited, or none for a new one
@@ -42,7 +47,34 @@ function openPattern(pattern: Pattern | undefined): Opening {
   return { id, defaultName: name, defaultFields: fields };
 }
 
-type FormProps = Opening & { takenNames: string[]; onSaved: () => void };
+// The types every light the pattern's scenes give it to can take, and why the
+// others are missing, if any are
+type TypeChoice = { types: PatternType[]; note: string | undefined };
+
+function chooseTypes(
+  pattern: Pattern | undefined,
+  scenes: Scene[],
+  lights: Light[]
+): TypeChoice {
+  if (pattern === undefined) {
+    return { types: [...PATTERN_TYPES], note: undefined };
+  }
+  const kinds = [...listKindsUsingPattern(pattern.id, scenes, lights)];
+  const types = PATTERN_TYPES.filter((type) =>
+    kinds.every((kind) => canKindUsePatternType(kind, type))
+  );
+  return {
+    types,
+    note:
+      types.length < PATTERN_TYPES.length ? `${SOLID_FOR_BULBS}.` : undefined,
+  };
+}
+
+type FormProps = Opening & {
+  takenNames: string[];
+  typeChoice: TypeChoice;
+  onSaved: () => void;
+};
 
 // Mounted while the drawer is open, so it keeps the values it opened with
 // and a pattern changed from another page doesn't change them under it
@@ -51,6 +83,7 @@ function PatternForm({
   defaultName,
   defaultFields,
   takenNames,
+  typeChoice,
   onSaved,
 }: FormProps) {
   // The name to store, or nothing while the field has none
@@ -81,10 +114,17 @@ function PatternForm({
           onChange={setName}
         />
         {/* A tap on the picked type keeps it. A new type starts its fields
-            from its defaults, and the name stays as typed */}
+            from its defaults, and the name stays as typed. Why types are
+            missing is a warning, under the selector in the warnings' yellow */}
         <Select
           label="Pattern type"
-          data={TYPE_OPTIONS}
+          description={typeChoice.note}
+          inputWrapperOrder={['label', 'input', 'description', 'error']}
+          descriptionProps={{ c: 'yellow' }}
+          data={typeChoice.types.map((type) => ({
+            value: type,
+            label: PATTERN_TYPE_LABELS[type],
+          }))}
           value={fields.type}
           allowDeselect={false}
           onChange={(type) => {
@@ -113,9 +153,18 @@ type Props = {
   // The pattern to edit, or none to create one
   pattern: Pattern | undefined;
   patterns: Pattern[];
+  scenes: Scene[];
+  lights: Light[];
 };
 
-export function PatternDrawer({ opened, onClose, pattern, patterns }: Props) {
+export function PatternDrawer({
+  opened,
+  onClose,
+  pattern,
+  patterns,
+  scenes,
+  lights,
+}: Props) {
   return (
     <FormDrawer
       opened={opened}
@@ -130,6 +179,7 @@ export function PatternDrawer({ opened, onClose, pattern, patterns }: Props) {
         takenNames={patterns
           .filter((other) => other.id !== pattern?.id)
           .map((other) => other.name)}
+        typeChoice={chooseTypes(pattern, scenes, lights)}
         onSaved={onClose}
       />
     </FormDrawer>

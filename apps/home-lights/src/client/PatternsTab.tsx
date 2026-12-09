@@ -11,6 +11,7 @@ import { useDisclosure } from '@mantine/hooks';
 import { IconPencil, IconTrash } from '@tabler/icons-react';
 import { useState } from 'react';
 
+import { type Light, type Scene } from '../common/messages.ts';
 import { type Pattern } from '../common/patterns.ts';
 import { askToDelete } from './askToDelete.tsx';
 import { deletePattern } from './connection.ts';
@@ -58,7 +59,9 @@ function PatternItem({ pattern, onEdit }: ItemProps) {
   );
 }
 
-export function PatternsTab({ patterns }: { patterns: Pattern[] }) {
+type Props = { patterns: Pattern[]; scenes: Scene[]; lights: Light[] };
+
+export function PatternsTab({ patterns, scenes, lights }: Props) {
   // The pattern outlives the open flag, so the title holds through the
   // slide-out. None is a new pattern
   const [edited, setEdited] = useState<Pattern>();
@@ -98,6 +101,8 @@ export function PatternsTab({ patterns }: { patterns: Pattern[] }) {
         onClose={close}
         pattern={edited}
         patterns={patterns}
+        scenes={scenes}
+        lights={lights}
       />
     </Container>
   );

@@ -1,6 +1,10 @@
 import { Compile } from 'typebox/compile';
 
-import { type Bridge, createBridgeReader } from './bridgeRequest.ts';
+import {
+  type Bridge,
+  openBridgeConnection,
+  requestFromBridge,
+} from './bridgeRequest.ts';
 import {
   ConnectivityListingSchema,
   DeviceListingSchema,
@@ -23,16 +27,24 @@ const lightListing = Compile(LightListingSchema);
 const deviceListing = Compile(DeviceListingSchema);
 const connectivityListing = Compile(ConnectivityListingSchema);
 
+async function readListing(path: string): Promise<unknown> {
+  const { status, body } = await requestFromBridge('GET', path);
+  if (status !== 200) {
+    throw new Error(`It answered ${path} with ${String(status)}`);
+  }
+  return body;
+}
+
 // A bulb is a light with something to dim, alone on its device. A plug has
 // nothing to dim, and a device's several lights would share one MAC. In order
 // of hardware ID, so two listings of the same bulbs are the same
-async function listBulbs(
-  read: (path: string) => Promise<unknown>
-): Promise<Bulb[]> {
+async function listBulbs(): Promise<Bulb[]> {
   // One after the other, on the one connection
-  const lights = await read('/clip/v2/resource/light');
-  const devices = await read('/clip/v2/resource/device');
-  const connectivity = await read('/clip/v2/resource/zigbee_connectivity');
+  const lights = await readListing('/clip/v2/resource/light');
+  const devices = await readListing('/clip/v2/resource/device');
+  const connectivity = await readListing(
+    '/clip/v2/resource/zigbee_connectivity'
+  );
   if (
     !lightListing.Check(lights) ||
     !deviceListing.Check(devices) ||
@@ -61,15 +73,17 @@ async function listBulbs(
   return bulbs.sort((a, b) => a.hardwareId.localeCompare(b.hardwareId));
 }
 
-// Lists the bridge every 5 s, each listing 5 s after the last one ends. One
-// that fails keeps the last, and is logged once until a listing works again
-export function watchBridge({ bridge, onBulbsChange }: WatchOptions): void {
-  const read = createBridgeReader(bridge);
+// Opens the one connection to the bridge, which the lights' states go on too,
+// and lists the bridge every 5 s, each listing 5 s after the last one ends.
+// One that fails keeps the last, and is logged once until a listing works
+// again
+export function startBridge({ bridge, onBulbsChange }: WatchOptions): void {
+  openBridgeConnection(bridge);
   let last: string | undefined;
   let failing = false;
   async function listOnce(): Promise<void> {
     try {
-      const bulbs = await listBulbs(read);
+      const bulbs = await listBulbs();
       if (failing) {
         failing = false;
         console.log(

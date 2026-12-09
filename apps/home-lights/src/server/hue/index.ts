@@ -1,2 +1,3 @@
 export { type Bridge } from './bridgeRequest.ts';
-export { watchBridge } from './bulbs.ts';
+export { type BulbState, setBulbStates } from './bulbBatches.ts';
+export { startBridge } from './bulbs.ts';

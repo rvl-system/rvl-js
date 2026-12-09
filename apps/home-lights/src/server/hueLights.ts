@@ -2,7 +2,7 @@ import { toHueStaging } from '../common/hueLights.ts';
 import { type HueBridge, type HueBulb } from '../common/messages.ts';
 import { type Picks, planCommit } from '../common/stagedLights.ts';
 import { getDatabase, runInTransaction } from './database.ts';
-import { type Bridge, watchBridge } from './hue/index.ts';
+import { type Bridge, startBridge } from './hue/index.ts';
 import { getLights } from './lights.ts';
 
 // The bridge's file's address, undefined with no file. Its bulbs are null
@@ -17,7 +17,7 @@ export function getHueBridge(): HueBridge | null {
 // Calls onChange after each listing that differs from the last
 export function watchHueBridge(bridge: Bridge, onChange: () => void): void {
   bridgeAddress = bridge.address;
-  watchBridge({
+  startBridge({
     bridge,
     onBulbsChange: (latest) => {
       bulbs = latest;

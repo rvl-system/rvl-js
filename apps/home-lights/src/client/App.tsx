@@ -138,7 +138,11 @@ export function App() {
               />
             </Tabs.Panel>
             <Tabs.Panel value="patterns">
-              <PatternsTab patterns={state.patterns} />
+              <PatternsTab
+                patterns={state.patterns}
+                scenes={state.scenes}
+                lights={state.lights}
+              />
             </Tabs.Panel>
             <Tabs.Panel value="lights">
               <LightsTab lights={state.lights} zones={state.zones} />
