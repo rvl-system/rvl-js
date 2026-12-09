@@ -1,4 +1,4 @@
-import { type Column } from '../common/messages.ts';
+import type { Column } from '../common/messages.ts';
 
 type ColumnBoard = { deviceId: number; channel: number; pixelCount: number };
 

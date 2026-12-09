@@ -1,4 +1,4 @@
-import { type SQLOutputValue } from 'node:sqlite';
+import type { SQLOutputValue } from 'node:sqlite';
 
 import { Compile } from 'typebox/compile';
 

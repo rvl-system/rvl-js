@@ -22,7 +22,7 @@ import {
 import { createEmptyAnimation } from '../parametric.ts';
 import { ChannelScenes, type Scene, type SceneContent } from '../scenes.ts';
 import { assertInitialized, send } from '../transport.ts';
-import { type AnimationParameters, type SceneOptions } from '../types.ts';
+import type { AnimationParameters, SceneOptions } from '../types.ts';
 import { getDeviceId } from './identity.ts';
 
 const DEFAULT_TIME_PERIOD = 255;

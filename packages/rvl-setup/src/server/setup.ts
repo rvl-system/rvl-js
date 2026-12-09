@@ -1,5 +1,5 @@
-import { type WebSocket as Socket } from '@fastify/websocket';
-import { type FastifyInstance } from 'fastify';
+import type { WebSocket as Socket } from '@fastify/websocket';
+import type { FastifyInstance } from 'fastify';
 import { Compile } from 'typebox/compile';
 
 import {

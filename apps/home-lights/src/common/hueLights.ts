@@ -2,8 +2,8 @@
 // rules, with the bridge's ID for a bulb's light as its address. Two bulbs
 // can't claim one light ID, so a bulb's only problem is being out of line
 
-import { type HueBulb, type HueLight, type Light } from './messages.ts';
-import { type Device, type StagedLight } from './stagedLights.ts';
+import type { HueBulb, HueLight, Light } from './messages.ts';
+import type { Device, StagedLight } from './stagedLights.ts';
 
 // The server's file that names the bridge, as the page shows its path
 export const HUE_BRIDGE_FILE = '~/.homelights/hue-bridge.json';

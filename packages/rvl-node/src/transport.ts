@@ -1,7 +1,7 @@
 import { createSocket, type Socket } from 'node:dgram';
 import { networkInterfaces } from 'node:os';
 
-import { type AppendBuffer } from './buffer.ts';
+import type { AppendBuffer } from './buffer.ts';
 import { RVLI_PORT } from './config.ts';
 import { emit } from './events.ts';
 import { isUsableAddress } from './net.ts';

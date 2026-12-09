@@ -3,7 +3,7 @@ import { useDisclosure } from '@mantine/hooks';
 import { IconPencil, IconTrash } from '@tabler/icons-react';
 import { useState } from 'react';
 
-import { type Light, type Zone } from '../../common/messages.ts';
+import type { Light, Zone } from '../../common/messages.ts';
 import { formatLightName } from '../../common/stagedLights.ts';
 import { deleteLight } from '../connection.ts';
 import { askToDelete } from '../shared/askToDelete.tsx';

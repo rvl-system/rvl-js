@@ -1,15 +1,7 @@
-import { type SQLOutputValue } from 'node:sqlite';
+import type { SQLOutputValue } from 'node:sqlite';
 
-import { type Light } from '../common/messages.ts';
-import { type Pattern } from '../common/patterns.ts';
+import type { Light } from '../common/messages.ts';
 import { getDatabase, refuseMissingKey, runInTransaction } from './database.ts';
-
-// A light with the pattern it is to show, or none when it is to be off, as
-// the refresh hands each vendor its own lights
-export type LitLight<Kind extends Light> = {
-  light: Kind;
-  pattern: Pattern | undefined;
-};
 
 // The column a kind's address is stored in
 const ADDRESS_COLUMNS = {

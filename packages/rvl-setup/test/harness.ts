@@ -1,9 +1,9 @@
 import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
-import { type NodeStatus } from 'rvl-node';
+import type { NodeStatus } from 'rvl-node';
 import { vi } from 'vitest';
 
-import { type Board, type ServerMessage } from '../src/common/messages.ts';
+import type { Board, ServerMessage } from '../src/common/messages.ts';
 
 type Listener = (...args: unknown[]) => void;
 

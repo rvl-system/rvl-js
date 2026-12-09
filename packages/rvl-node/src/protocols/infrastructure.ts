@@ -1,4 +1,4 @@
-import { type AppendBuffer } from '../buffer.ts';
+import type { AppendBuffer } from '../buffer.ts';
 import {
   COLOR_ORDERS,
   EVERY_DEVICE_ID,
@@ -11,10 +11,10 @@ import {
   RVLI_SIGNATURE,
   RVLI_VERSION,
 } from '../config.ts';
-import {
-  type NodeCapabilities,
-  type NodeConfiguration,
-  type NodeStatus,
+import type {
+  NodeCapabilities,
+  NodeConfiguration,
+  NodeStatus,
 } from '../types.ts';
 
 // These mirror src/rvl/protocols/clock_sync in rvl

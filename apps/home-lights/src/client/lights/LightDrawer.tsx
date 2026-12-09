@@ -7,7 +7,7 @@ import {
   FormDrawer,
 } from 'rvl-components';
 
-import { type Light, type Zone } from '../../common/messages.ts';
+import type { Light, Zone } from '../../common/messages.ts';
 import { formatLightName } from '../../common/stagedLights.ts';
 import { setLightZone } from '../connection.ts';
 

@@ -1,7 +1,7 @@
 import { atom, type PrimitiveAtom } from 'jotai';
 import { atomFamily } from 'jotai-family';
 
-import { type Board, type Fleet } from '../common/messages.ts';
+import type { Board, Fleet } from '../common/messages.ts';
 
 export const socketAtom = atom<'connecting' | 'open' | 'closed'>('connecting');
 

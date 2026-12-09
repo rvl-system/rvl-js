@@ -3,8 +3,8 @@ import {
   listKindsUsingPattern,
   SOLID_FOR_BULBS,
 } from '../common/lightKinds.ts';
-import { type LightPattern } from '../common/messages.ts';
-import { type PatternType } from '../common/patterns.ts';
+import type { LightPattern } from '../common/messages.ts';
+import type { PatternType } from '../common/patterns.ts';
 import { formatLightName } from '../common/stagedLights.ts';
 import { getLights } from './lights.ts';
 import { getPatterns } from './patterns.ts';

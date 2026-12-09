@@ -1,6 +1,6 @@
 import { atom } from 'jotai';
 
-import { type Column, type Settings } from '../common/messages.ts';
+import type { Column, Settings } from '../common/messages.ts';
 
 export const hasHelloAtom = atom(false);
 

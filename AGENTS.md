@@ -5,7 +5,9 @@ Guidance for anyone, human or agent, changing code here.
 - The repo is an npm workspace with libraries under `packages/`, which
   other workspaces import, and apps under `apps/`, which run. npm only, and
   no task runner. The root's `lint`, `typecheck`, `test` and `build` run
-  every workspace's, and an app's `start` and `dev` take `-w <app>`.
+  every workspace's, and an app's `start` and `dev` take `-w <app>`. The
+  root's `format` runs Prettier over the whole repo in place, once from the
+  root, since Prettier reads the root's `.gitignore` only from there.
 - Every tool and tool plugin is a root dev dependency. A workspace declares
   its runtime and type dependencies, and depends on a library with the range
   `*`.

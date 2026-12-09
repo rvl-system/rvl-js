@@ -1,6 +1,6 @@
 import { setAnimationParameters } from 'rvl-node';
 
-import { type Column, type Settings } from '../common/messages.ts';
+import type { Column, Settings } from '../common/messages.ts';
 import { getColumns } from './columns.ts';
 import { buildColumnScene } from './scene.ts';
 

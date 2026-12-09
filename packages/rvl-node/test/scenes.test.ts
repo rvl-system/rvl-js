@@ -2,7 +2,7 @@ import { beforeEach, expect, test } from 'vitest';
 
 import { DEFAULT_FADE_FRAMES, MIN_FADE_FRAMES } from '../src/config.ts';
 import { type Node, startNode } from './harness.ts';
-import { type SentScene } from './packets.ts';
+import type { SentScene } from './packets.ts';
 
 // The sender, driven through setAnimationParameters, setOff and
 // getEarliestStartFrame, name for name with test_scenes in rvl-firmware where

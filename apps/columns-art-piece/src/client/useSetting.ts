@@ -2,7 +2,7 @@ import { useDebouncedCallback, useThrottledCallback } from '@mantine/hooks';
 import { useAtomValue } from 'jotai';
 import { useState } from 'react';
 
-import { type Settings } from '../common/messages.ts';
+import type { Settings } from '../common/messages.ts';
 import { sendSettings } from './connection.ts';
 import { settingsAtom } from './state.ts';
 

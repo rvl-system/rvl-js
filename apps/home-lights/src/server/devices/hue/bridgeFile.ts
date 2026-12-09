@@ -5,7 +5,7 @@ import { Type } from 'typebox';
 import { Compile } from 'typebox/compile';
 
 import { APP_FOLDER } from '../../database.ts';
-import { type Bridge } from './bridge/index.ts';
+import type { Bridge } from './bridge/index.ts';
 
 // Made by hand and never written by the app, so a fresh database keeps the
 // bridge, and an address that changes is edited here

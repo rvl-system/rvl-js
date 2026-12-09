@@ -1,10 +1,6 @@
 import { afterEach, expect, test, vi } from 'vitest';
 
-import {
-  type Board,
-  type Fleet,
-  type ServerMessage,
-} from '../src/common/messages.ts';
+import type { Board, Fleet, ServerMessage } from '../src/common/messages.ts';
 
 type Listener = (event: { data?: string }) => void;
 

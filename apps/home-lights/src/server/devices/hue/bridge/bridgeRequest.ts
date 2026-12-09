@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { Agent, request } from 'node:https';
-import { type PeerCertificate } from 'node:tls';
+import type { PeerCertificate } from 'node:tls';
 
 // Signify's private roots for a bridge's certificate, the active one first, as
 // its "Using HTTPS" page gives them

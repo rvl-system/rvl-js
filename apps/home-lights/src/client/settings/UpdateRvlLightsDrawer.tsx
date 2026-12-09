@@ -1,6 +1,6 @@
 import { useFleetBoards } from 'rvl-setup/client';
 
-import { type Light } from '../../common/messages.ts';
+import type { Light } from '../../common/messages.ts';
 import {
   describeSharedChannel,
   listSharedChannels,

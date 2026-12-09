@@ -1,5 +1,5 @@
 import { Drawer, Stack } from '@mantine/core';
-import { type ReactNode } from 'react';
+import type { ReactNode } from 'react';
 
 type Props = {
   opened: boolean;

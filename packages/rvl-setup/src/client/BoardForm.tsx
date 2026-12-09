@@ -12,11 +12,7 @@ import {
   PROPERTY_RANGES,
 } from 'rvl-node/constants';
 
-import {
-  type Board,
-  type ConfigureFields,
-  type Property,
-} from '../common/messages.ts';
+import type { Board, ConfigureFields, Property } from '../common/messages.ts';
 import { configureBoard } from './connection.ts';
 import { IdentifyButton } from './IdentifyButton.tsx';
 import { onlineAtom } from './state.ts';

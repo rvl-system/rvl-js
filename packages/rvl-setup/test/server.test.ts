@@ -1,7 +1,7 @@
-import { type NodeStatus } from 'rvl-node';
+import type { NodeStatus } from 'rvl-node';
 import { afterEach, beforeEach, expect, test } from 'vitest';
 
-import { type ConfigureFields, type Fleet } from '../src/common/messages.ts';
+import type { ConfigureFields, Fleet } from '../src/common/messages.ts';
 import {
   answering,
   board,

@@ -10,11 +10,7 @@ import {
   on,
 } from 'rvl-node';
 
-import {
-  type Board,
-  type ConfigureMessage,
-  type Fleet,
-} from '../common/messages.ts';
+import type { Board, ConfigureMessage, Fleet } from '../common/messages.ts';
 
 const LISTING_PERIOD = 5000;
 const MISSES_BEFORE_DROP = 3;

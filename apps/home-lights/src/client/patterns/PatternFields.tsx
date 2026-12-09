@@ -5,7 +5,7 @@ import {
   DISTANCE_PERIOD_RANGE,
   DISTANCE_PERIOD_STEP,
 } from '../../common/patterns.ts';
-import { type PatternFields as Fields } from './patternTypes.ts';
+import type { PatternFields as Fields } from './patternTypes.ts';
 
 type Props = {
   // As the form holds them now. Each field reads its own value once, as it

@@ -5,7 +5,7 @@ import {
   createEmptyAnimation,
 } from 'rvl-node';
 
-import { type Animation, type Settings } from '../common/messages.ts';
+import type { Animation, Settings } from '../common/messages.ts';
 import { convertHexToFirmwareColor } from './color.ts';
 
 type Sweep = AnimationLayer['h'];

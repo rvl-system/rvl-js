@@ -9,8 +9,8 @@ import {
 } from 'rvl-components';
 
 import { canKindUsePatternType } from '../../common/lightKinds.ts';
-import { type Light, type Scene } from '../../common/messages.ts';
-import { type Pattern } from '../../common/patterns.ts';
+import type { Light, Scene } from '../../common/messages.ts';
+import type { Pattern } from '../../common/patterns.ts';
 import { createScene, updateScene } from '../connection.ts';
 import { LightName } from '../shared/LightName.tsx';
 

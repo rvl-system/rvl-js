@@ -21,7 +21,7 @@ import {
 import { useAtomValue } from 'jotai';
 import { useEffect } from 'react';
 
-import { type Theme } from '../common/messages.ts';
+import type { Theme } from '../common/messages.ts';
 import { HueBanners } from './HueBanners.tsx';
 import { LightsTab } from './lights/LightsTab.tsx';
 import { PatternsTab } from './patterns/PatternsTab.tsx';

@@ -8,10 +8,7 @@ import {
   createRainbowAnimation,
   createSolidColorAnimation,
 } from '../src/parametric.ts';
-import {
-  type AnimationColorParameters,
-  type AnimationLayer,
-} from '../src/types.ts';
+import type { AnimationColorParameters, AnimationLayer } from '../src/types.ts';
 
 // An empty layer with the named fields set, as 'h.b': 10
 function layer(fields: Record<string, number>): AnimationLayer {

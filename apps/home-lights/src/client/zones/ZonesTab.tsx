@@ -12,8 +12,8 @@ import { useDisclosure } from '@mantine/hooks';
 import { IconPencil, IconTrash, IconX } from '@tabler/icons-react';
 import { useEffect, useState } from 'react';
 
-import { type Light, type Scene, type Zone } from '../../common/messages.ts';
-import { type Pattern } from '../../common/patterns.ts';
+import type { Light, Scene, Zone } from '../../common/messages.ts';
+import type { Pattern } from '../../common/patterns.ts';
 import { deleteZone, selectScene, setZonePower } from '../connection.ts';
 import { askToDelete } from '../shared/askToDelete.tsx';
 import { SceneDrawer } from './SceneDrawer.tsx';

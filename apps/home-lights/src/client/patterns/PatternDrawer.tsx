@@ -12,11 +12,11 @@ import {
   listKindsUsingPattern,
   SOLID_FOR_BULBS,
 } from '../../common/lightKinds.ts';
-import { type Light, type Scene } from '../../common/messages.ts';
-import {
-  type Pattern,
-  type PatternDraft,
-  type PatternType,
+import type { Light, Scene } from '../../common/messages.ts';
+import type {
+  Pattern,
+  PatternDraft,
+  PatternType,
 } from '../../common/patterns.ts';
 import { createPattern, updatePattern } from '../connection.ts';
 import { PatternFields } from './PatternFields.tsx';

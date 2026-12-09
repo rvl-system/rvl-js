@@ -1,7 +1,7 @@
 import { Button, Group, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 
-import { type Light } from '../../common/messages.ts';
+import type { Light } from '../../common/messages.ts';
 import { UpdateRvlLightsDrawer } from './UpdateRvlLightsDrawer.tsx';
 
 type Props = { lights: Light[]; rvlEnabled: boolean };

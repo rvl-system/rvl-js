@@ -1,5 +1,5 @@
 import { toHueStaging } from '../common/hueLights.ts';
-import { type HueBridge, type Light } from '../common/messages.ts';
+import type { HueBridge, Light } from '../common/messages.ts';
 import {
   formatLightName,
   hasLightOutOfLine,

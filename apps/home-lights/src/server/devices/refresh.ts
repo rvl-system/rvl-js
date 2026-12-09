@@ -1,10 +1,16 @@
 import { selectHueLights } from '../../common/hueLights.ts';
-import { type Light, type State } from '../../common/messages.ts';
-import { type Pattern } from '../../common/patterns.ts';
+import type { Light, State } from '../../common/messages.ts';
+import type { Pattern } from '../../common/patterns.ts';
 import { selectRvlLights } from '../../common/rvlLights.ts';
-import { type LitLight } from '../lights.ts';
 import { refreshVendorLights as refreshHueLights } from './hue/index.ts';
 import { refreshVendorLights as refreshRvlLights } from './rvl/index.ts';
+
+// A light with the pattern it is to show, or none when it is to be off, as
+// the refresh hands each vendor its own lights
+export type LitLight<Kind extends Light> = {
+  light: Kind;
+  pattern: Pattern | undefined;
+};
 
 // A light is lit when its zone is on and the zone's current scene gives it a
 // pattern. Every other light is off, and so is one in no zone

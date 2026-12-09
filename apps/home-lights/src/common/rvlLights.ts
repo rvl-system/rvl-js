@@ -2,7 +2,7 @@
 // a board's channel as its address, and the one rule RVL adds, a channel that
 // two boards claim
 
-import { type Light, type RvlLight } from './messages.ts';
+import type { Light, RvlLight } from './messages.ts';
 import {
   type Device,
   formatLightName,

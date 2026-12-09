@@ -1,6 +1,6 @@
 import { ColorInput, parseColor } from '@mantine/core';
 
-import { type COLOR_SETTINGS } from '../common/messages.ts';
+import type { COLOR_SETTINGS } from '../common/messages.ts';
 import { useSetting } from './useSetting.ts';
 
 type Props = {

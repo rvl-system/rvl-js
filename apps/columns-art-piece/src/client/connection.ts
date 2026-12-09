@@ -1,9 +1,9 @@
 import { getDefaultStore } from 'jotai';
 
-import {
-  type ClientMessage,
-  type ServerMessage,
-  type Settings,
+import type {
+  ClientMessage,
+  ServerMessage,
+  Settings,
 } from '../common/messages.ts';
 import { columnsAtom, hasHelloAtom, settingsAtom } from './state.ts';
 

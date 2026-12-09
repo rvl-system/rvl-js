@@ -1,11 +1,8 @@
 import { toHueStaging } from '../../../common/hueLights.ts';
-import {
-  type HueBridge,
-  type HueBulb,
-  type HueLight,
-} from '../../../common/messages.ts';
+import type { HueBridge, HueBulb, HueLight } from '../../../common/messages.ts';
 import { type Picks, planCommit } from '../../../common/stagedLights.ts';
-import { getLights, type LitLight, saveLightsCommit } from '../../lights.ts';
+import { getLights, saveLightsCommit } from '../../lights.ts';
+import type { LitLight } from '../refresh.ts';
 import { setBulbStates, startBridge } from './bridge/index.ts';
 import { readBridgeFile } from './bridgeFile.ts';
 import { buildBulbState } from './bulbStates.ts';

@@ -1,10 +1,10 @@
-import { type FastifyInstance } from 'fastify';
+import type { FastifyInstance } from 'fastify';
 import { setAnimationParameters, setOff } from 'rvl-node';
 import { PROPERTY_RANGES } from 'rvl-node/constants';
 import { startFleetAndSetup } from 'rvl-setup/server';
 
-import { type RvlLight } from '../../../common/messages.ts';
-import { type Pattern } from '../../../common/patterns.ts';
+import type { RvlLight } from '../../../common/messages.ts';
+import type { Pattern } from '../../../common/patterns.ts';
 import {
   describeSharedChannel,
   type FleetBoard,
@@ -13,7 +13,8 @@ import {
   toRvlStaging,
 } from '../../../common/rvlLights.ts';
 import { type Picks, planCommit } from '../../../common/stagedLights.ts';
-import { getLights, type LitLight, saveLightsCommit } from '../../lights.ts';
+import { getLights, saveLightsCommit } from '../../lights.ts';
+import type { LitLight } from '../refresh.ts';
 import { buildPatternScene } from './patternScenes.ts';
 
 type StartOptions = {

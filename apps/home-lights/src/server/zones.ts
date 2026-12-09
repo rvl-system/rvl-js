@@ -1,6 +1,6 @@
-import { type SQLOutputValue } from 'node:sqlite';
+import type { SQLOutputValue } from 'node:sqlite';
 
-import { type Zone } from '../common/messages.ts';
+import type { Zone } from '../common/messages.ts';
 import { getDatabase, refuseTakenName } from './database.ts';
 
 function readZone(row: Record<string, SQLOutputValue>): Zone {

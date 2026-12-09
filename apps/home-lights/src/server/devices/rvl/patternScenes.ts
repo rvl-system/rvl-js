@@ -12,7 +12,7 @@ import {
   createSolidColorAnimation,
 } from 'rvl-node';
 
-import { type Pattern } from '../../../common/patterns.ts';
+import type { Pattern } from '../../../common/patterns.ts';
 
 // A light that is on is at full brightness
 const FULL_ALPHA = 255;

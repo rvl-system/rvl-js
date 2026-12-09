@@ -1,5 +1,5 @@
 import { NativeSelect, Stack, Title } from '@mantine/core';
-import { type ComponentType } from 'react';
+import type { ComponentType } from 'react';
 
 import { type Animation, ANIMATIONS, isAnimation } from '../common/messages.ts';
 import { ColorSetting } from './ColorSetting.tsx';

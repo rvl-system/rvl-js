@@ -8,8 +8,8 @@ import {
   SOCKET_PATH,
   type Theme,
 } from '../common/messages.ts';
-import { type PatternDraft } from '../common/patterns.ts';
-import { type Picks } from '../common/stagedLights.ts';
+import type { PatternDraft } from '../common/patterns.ts';
+import type { Picks } from '../common/stagedLights.ts';
 import { connectToRvlSetupOnce } from './rvlConnection.ts';
 import { connectedAtom, stateAtom } from './state.ts';
 

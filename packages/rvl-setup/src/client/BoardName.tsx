@@ -1,6 +1,6 @@
 import { Text, type TextProps } from '@mantine/core';
 
-import { type Board } from '../common/messages.ts';
+import type { Board } from '../common/messages.ts';
 
 type Props = { board: Board; fw?: TextProps['fw'] };
 

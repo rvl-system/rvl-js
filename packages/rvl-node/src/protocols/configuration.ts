@@ -12,7 +12,7 @@ import {
   RVLI_PORT,
 } from '../config.ts';
 import { send } from '../transport.ts';
-import { type NodeConfiguration, type NodeStatus } from '../types.ts';
+import type { NodeConfiguration, NodeStatus } from '../types.ts';
 import { getDeviceId, isConnected } from './identity.ts';
 import { writeInfrastructureHeader } from './infrastructure.ts';
 

@@ -9,7 +9,7 @@ import {
 } from './protocols/identity.ts';
 import { decodeInfrastructurePacket } from './protocols/infrastructure.ts';
 import { bindTransport, isInitialized } from './transport.ts';
-import { type RVLInitOptions } from './types.ts';
+import type { RVLInitOptions } from './types.ts';
 
 // Clock sync needs no device ID: the firmware gates it on one because it files
 // its own observation under it, and this node keeps its own time in its own

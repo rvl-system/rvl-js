@@ -1,6 +1,6 @@
 import { setTimeout as wait } from 'node:timers/promises';
 
-import { type Xy } from 'rvl-color';
+import type { Xy } from 'rvl-color';
 import { Compile } from 'typebox/compile';
 
 import { requestFromBridge } from './bridgeRequest.ts';

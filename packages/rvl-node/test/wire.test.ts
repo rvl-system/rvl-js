@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { type AnimationParameters } from '../src/types.ts';
+import type { AnimationParameters } from '../src/types.ts';
 import { type Node, startNode } from './harness.ts';
 import { RVLA_PORT } from './packets.ts';
 

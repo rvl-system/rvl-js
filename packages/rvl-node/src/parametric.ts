@@ -1,5 +1,5 @@
 import { RATE_RANGE } from './config.ts';
-import { type AnimationColorParameters, type AnimationLayer } from './types.ts';
+import type { AnimationColorParameters, AnimationLayer } from './types.ts';
 
 const EMPTY_CHANNEL: AnimationColorParameters = {
   a: 0,

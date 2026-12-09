@@ -2,7 +2,7 @@ import { Button, Group, Text, Title } from '@mantine/core';
 import { useDisclosure } from '@mantine/hooks';
 
 import { HUE_BRIDGE_FILE } from '../../common/hueLights.ts';
-import { type HueBridge, type Light } from '../../common/messages.ts';
+import type { HueBridge, Light } from '../../common/messages.ts';
 import { UpdateHueLightsDrawer } from './UpdateHueLightsDrawer.tsx';
 
 type Props = { lights: Light[]; hueBridge: HueBridge | null };

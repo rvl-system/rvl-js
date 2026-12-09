@@ -1,6 +1,6 @@
 import { useFleetBoards } from 'rvl-setup/client';
 
-import { type Light } from '../common/messages.ts';
+import type { Light } from '../common/messages.ts';
 import { hasRvlProblem, toRvlStaging } from '../common/rvlLights.ts';
 import { formatLightName, listMissingLights } from '../common/stagedLights.ts';
 import { LightBanners } from './LightBanners.tsx';

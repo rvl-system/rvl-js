@@ -1,4 +1,4 @@
-import { type NetworkInterfaceInfo } from 'node:os';
+import type { NetworkInterfaceInfo } from 'node:os';
 
 import { vi } from 'vitest';
 

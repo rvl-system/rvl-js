@@ -44,14 +44,9 @@ export default [
         'error',
         { fixStyle: 'inline-type-imports' },
       ],
-      // Inline type specifiers only, which the rule above fixes toward
-      'no-restricted-syntax': [
-        'error',
-        {
-          selector: "ImportDeclaration[importKind='type']",
-          message: 'Use inline type specifiers: import { type T }',
-        },
-      ],
+      // An import of types alone is erased only as `import type`. With
+      // verbatimModuleSyntax, `import { type T }` still loads its module
+      '@typescript-eslint/no-import-type-side-effects': 'error',
       '@typescript-eslint/restrict-template-expressions': [
         'error',
         { allowNumber: true },

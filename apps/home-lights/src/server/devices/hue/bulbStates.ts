@@ -4,8 +4,8 @@ import {
   convertTemperatureToMirek,
 } from 'rvl-color';
 
-import { type Pattern } from '../../../common/patterns.ts';
-import { type BulbState } from './bridge/index.ts';
+import type { Pattern } from '../../../common/patterns.ts';
+import type { BulbState } from './bridge/index.ts';
 
 // By R15.3, a light that is on is at full brightness
 const FULL_BRIGHTNESS = 100;

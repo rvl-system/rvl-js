@@ -1,6 +1,6 @@
-import { type DatabaseSync, type SQLOutputValue } from 'node:sqlite';
+import type { DatabaseSync, SQLOutputValue } from 'node:sqlite';
 
-import { type LightPattern, type Scene } from '../common/messages.ts';
+import type { LightPattern, Scene } from '../common/messages.ts';
 import {
   getDatabase,
   refuseMissingKey,

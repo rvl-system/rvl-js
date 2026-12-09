@@ -1,8 +1,8 @@
 // Which pattern types each kind of light takes, the one rule the page's
 // choices and the server's refusals both read
 
-import { type Light, type Scene } from './messages.ts';
-import { type PatternType } from './patterns.ts';
+import type { Light, Scene } from './messages.ts';
+import type { PatternType } from './patterns.ts';
 
 type LightKind = Light['kind'];
 

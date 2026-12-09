@@ -7,7 +7,7 @@ import {
   NameField,
 } from 'rvl-components';
 
-import { type Zone } from '../../common/messages.ts';
+import type { Zone } from '../../common/messages.ts';
 import { createZone, renameZone } from '../connection.ts';
 
 type FormProps = {

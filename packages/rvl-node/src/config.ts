@@ -1,6 +1,6 @@
 // A page loads this module through rvl-node/constants, so nothing here may
 // load Node's modules
-import { type ColorOrder, type NodeConfiguration } from './types.ts';
+import type { ColorOrder, NodeConfiguration } from './types.ts';
 
 // These mirror src/rvl/config.hpp in rvl (github.com/rvl-system/rvl), in its
 // order

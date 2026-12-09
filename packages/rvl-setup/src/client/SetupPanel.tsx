@@ -3,7 +3,7 @@ import { useDisclosure } from '@mantine/hooks';
 import { useAtomValue } from 'jotai';
 import { useState } from 'react';
 
-import { type Fleet } from '../common/messages.ts';
+import type { Fleet } from '../common/messages.ts';
 import { BoardDrawer } from './BoardDrawer.tsx';
 import { BoardGrid } from './BoardGrid.tsx';
 import { boardIdsAtom, fleetAtom } from './state.ts';
