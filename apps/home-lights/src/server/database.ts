@@ -12,10 +12,13 @@ const DATABASE_FILE = join(APP_FOLDER, 'db.sqlite');
 // edit to it is deleted, not migrated. A second step needs the file copied
 // aside before it runs, which nothing here does yet.
 //
-// A strip has a channel and a bulb the bridge's ID for its light, by the check
-// on its row. A unique column takes any number of nulls. A channel has no
-// range check: a commit parks a strip on a negative one before giving it its
-// new channel.
+// A strip has a channel, and a bulb or an outlet the bridge's ID for its
+// light, by the check on its row. A unique column takes any number of nulls.
+// A channel has no range check: a commit parks a strip on a negative one
+// before giving it its new channel.
+//
+// The On pattern, which an outlet takes to be on, is made here, and two
+// triggers keep it as it is.
 //
 // A light with no row in scene_lights is off in that scene, so a light that
 // joins a zone joins its scenes as off with nothing written.
@@ -38,25 +41,36 @@ const STEPS = [
   ) STRICT;
   CREATE TABLE lights (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    kind TEXT NOT NULL CHECK (kind IN ('rvl', 'hue')),
-    hardware_id TEXT NOT NULL,
+    kind TEXT NOT NULL CHECK (kind IN ('strip', 'bulb', 'outlet')),
+    hardware_id TEXT NOT NULL UNIQUE,
     channel INTEGER UNIQUE,
     bridge_light_id TEXT UNIQUE,
     name TEXT NOT NULL,
     zone_id INTEGER REFERENCES zones (id) ON DELETE SET NULL,
-    UNIQUE (kind, hardware_id),
     CHECK (
-      kind = 'rvl' AND channel IS NOT NULL AND bridge_light_id IS NULL
-      OR kind = 'hue' AND bridge_light_id IS NOT NULL AND channel IS NULL
+      kind = 'strip' AND channel IS NOT NULL AND bridge_light_id IS NULL
+      OR kind IN ('bulb', 'outlet')
+        AND bridge_light_id IS NOT NULL AND channel IS NULL
     )
   ) STRICT;
   CREATE TABLE patterns (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     name TEXT NOT NULL UNIQUE CHECK (name <> '' AND name = trim(name)),
     type TEXT NOT NULL
-      CHECK (type IN ('solid', 'pulse', 'rainbow', 'colorCycle', 'wave')),
+      CHECK (type IN ('solid', 'pulse', 'rainbow', 'colorCycle', 'wave', 'on')),
     fields TEXT NOT NULL CHECK (json_valid(fields))
   ) STRICT;
+  INSERT INTO patterns (name, type, fields) VALUES ('On', 'on', '{}');
+  CREATE TRIGGER on_pattern_kept_on_update BEFORE UPDATE ON patterns
+  WHEN OLD.type = 'on'
+  BEGIN
+    SELECT RAISE(ABORT, 'The On pattern can''t be changed');
+  END;
+  CREATE TRIGGER on_pattern_kept_on_delete BEFORE DELETE ON patterns
+  WHEN OLD.type = 'on'
+  BEGIN
+    SELECT RAISE(ABORT, 'The On pattern can''t be deleted');
+  END;
   CREATE TABLE scenes (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     zone_id INTEGER NOT NULL REFERENCES zones (id) ON DELETE CASCADE,

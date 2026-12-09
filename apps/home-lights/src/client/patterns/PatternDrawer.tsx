@@ -14,9 +14,10 @@ import {
 } from '../../common/lightKinds.ts';
 import type { Light, Scene } from '../../common/messages.ts';
 import type {
+  EditablePattern,
+  EditablePatternType,
   Pattern,
   PatternDraft,
-  PatternType,
 } from '../../common/patterns.ts';
 import { createPattern, updatePattern } from '../connection.ts';
 import { PatternFields } from './PatternFields.tsx';
@@ -35,7 +36,7 @@ type Opening = {
 };
 
 // A new pattern starts as a solid red, with no name
-function openPattern(pattern: Pattern | undefined): Opening {
+function openPattern(pattern: EditablePattern | undefined): Opening {
   if (pattern === undefined) {
     return {
       id: undefined,
@@ -49,10 +50,10 @@ function openPattern(pattern: Pattern | undefined): Opening {
 
 // The types every light the pattern's scenes give it to can take, and why the
 // others are missing, if any are
-type TypeChoice = { types: PatternType[]; note: string | undefined };
+type TypeChoice = { types: EditablePatternType[]; note: string | undefined };
 
 function chooseTypes(
-  pattern: Pattern | undefined,
+  pattern: EditablePattern | undefined,
   scenes: Scene[],
   lights: Light[]
 ): TypeChoice {
@@ -151,7 +152,7 @@ type Props = {
   opened: boolean;
   onClose: () => void;
   // The pattern to edit, or none to create one
-  pattern: Pattern | undefined;
+  pattern: EditablePattern | undefined;
   patterns: Pattern[];
   scenes: Scene[];
   lights: Light[];

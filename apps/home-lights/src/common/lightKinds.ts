@@ -6,12 +6,19 @@ import type { PatternType } from './patterns.ts';
 
 type LightKind = Light['kind'];
 
-// A Philips Hue bulb shows one color at a time
+// A bulb shows one color at a time, and an outlet can only switch
 export function canKindUsePatternType(
   kind: LightKind,
   type: PatternType
 ): boolean {
-  return kind === 'rvl' || type === 'solid';
+  switch (kind) {
+    case 'strip':
+      return type !== 'on';
+    case 'bulb':
+      return type === 'solid';
+    case 'outlet':
+      return type === 'on';
+  }
 }
 
 // Why a pattern a bulb uses can take no other type, in the page's words

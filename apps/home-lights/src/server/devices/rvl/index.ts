@@ -3,7 +3,7 @@ import { setAnimationParameters, setOff } from 'rvl-node';
 import { PROPERTY_RANGES } from 'rvl-node/constants';
 import { startFleetAndSetup } from 'rvl-setup/server';
 
-import type { RvlLight } from '../../../common/messages.ts';
+import type { StripLight } from '../../../common/messages.ts';
 import type { Pattern } from '../../../common/patterns.ts';
 import {
   describeSharedChannel,
@@ -82,7 +82,7 @@ export function commitVendorLights(picks: Picks): void {
 // drops a scene a channel already has. Its promises never reject, and
 // waiting on them would hold the request's answer through a dissolve, so
 // they are dropped
-export function refreshVendorLights(lights: LitLight<RvlLight>[]): void {
+export function refreshVendorLights(lights: LitLight<StripLight>[]): void {
   // rvl-node is never started with RVL off, and every call to it throws
   if (!enabled) {
     return;

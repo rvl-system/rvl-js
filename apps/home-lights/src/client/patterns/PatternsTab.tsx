@@ -12,14 +12,18 @@ import { IconPencil, IconTrash } from '@tabler/icons-react';
 import { useState } from 'react';
 
 import type { Light, Scene } from '../../common/messages.ts';
-import type { Pattern } from '../../common/patterns.ts';
+import type { EditablePattern, Pattern } from '../../common/patterns.ts';
 import { deletePattern } from '../connection.ts';
 import { askToDelete } from '../shared/askToDelete.tsx';
 import { PatternDrawer } from './PatternDrawer.tsx';
 import { PATTERN_TYPE_LABELS } from './patternTypes.ts';
 
-type ItemProps = { pattern: Pattern; onEdit: (pattern: Pattern) => void };
+type ItemProps = {
+  pattern: Pattern;
+  onEdit: (pattern: EditablePattern) => void;
+};
 
+// The On pattern is built in, so it has no buttons
 function PatternItem({ pattern, onEdit }: ItemProps) {
   return (
     <Group justify="space-between" wrap="nowrap">
@@ -31,30 +35,32 @@ function PatternItem({ pattern, onEdit }: ItemProps) {
           {PATTERN_TYPE_LABELS[pattern.type]}
         </Text>
       </Box>
-      <Group gap="xs" wrap="nowrap">
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          aria-label={`Edit ${pattern.name}`}
-          onClick={() => {
-            onEdit(pattern);
-          }}
-        >
-          <IconPencil size={18} />
-        </ActionIcon>
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          aria-label={`Delete ${pattern.name}`}
-          onClick={() => {
-            askToDelete('pattern', [pattern.name], () => {
-              void deletePattern(pattern.id);
-            });
-          }}
-        >
-          <IconTrash size={18} />
-        </ActionIcon>
-      </Group>
+      {pattern.type !== 'on' && (
+        <Group gap="xs" wrap="nowrap">
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            aria-label={`Edit ${pattern.name}`}
+            onClick={() => {
+              onEdit(pattern);
+            }}
+          >
+            <IconPencil size={18} />
+          </ActionIcon>
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            aria-label={`Delete ${pattern.name}`}
+            onClick={() => {
+              askToDelete('pattern', [pattern.name], () => {
+                void deletePattern(pattern.id);
+              });
+            }}
+          >
+            <IconTrash size={18} />
+          </ActionIcon>
+        </Group>
+      )}
     </Group>
   );
 }
@@ -64,10 +70,10 @@ type Props = { patterns: Pattern[]; scenes: Scene[]; lights: Light[] };
 export function PatternsTab({ patterns, scenes, lights }: Props) {
   // The pattern outlives the open flag, so the title holds through the
   // slide-out. None is a new pattern
-  const [edited, setEdited] = useState<Pattern>();
+  const [edited, setEdited] = useState<EditablePattern>();
   const [opened, { open, close }] = useDisclosure();
 
-  function openDrawer(pattern: Pattern | undefined): void {
+  function openDrawer(pattern: EditablePattern | undefined): void {
     setEdited(pattern);
     open();
   }
@@ -84,17 +90,9 @@ export function PatternsTab({ patterns, scenes, lights }: Props) {
             Create Pattern
           </Button>
         </Group>
-        {patterns.length === 0 ? (
-          <Text c="dimmed">No patterns yet.</Text>
-        ) : (
-          patterns.map((pattern) => (
-            <PatternItem
-              key={pattern.id}
-              pattern={pattern}
-              onEdit={openDrawer}
-            />
-          ))
-        )}
+        {patterns.map((pattern) => (
+          <PatternItem key={pattern.id} pattern={pattern} onEdit={openDrawer} />
+        ))}
       </Stack>
       <PatternDrawer
         opened={opened}

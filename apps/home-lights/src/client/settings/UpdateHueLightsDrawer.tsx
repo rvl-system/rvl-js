@@ -6,15 +6,15 @@ import {
   type VendorStaging,
 } from './UpdateLightsDrawer.tsx';
 
-// A bulb's light ID means nothing to a person, so its row shows it only when
-// it changes, which a new pairing with the bridge does. Two bulbs can't claim
+// A light ID means nothing to a person, so a row shows it only when it
+// changes, which a new pairing with the bridge does. Two devices can't claim
 // one light ID, so a commit's result has no problem
 const HUE_STAGING: VendorStaging<string> = {
   describeAddress: () => undefined,
   describeAddressChange: () => 'Paired again',
   listProblems: () => [],
   commit: reconcileHueLights,
-  noneFound: 'No bulbs found.',
+  noneFound: 'No lights found.',
 };
 
 type Props = {
@@ -30,8 +30,8 @@ export function UpdateHueLightsDrawer({
   lights,
   hueBridge,
 }: Props) {
-  const bulbs = hueBridge?.bulbs ?? null;
-  const staging = toHueStaging(lights, bulbs ?? []);
+  const devices = hueBridge?.devices ?? null;
+  const staging = toHueStaging(lights, devices ?? []);
   return (
     <UpdateLightsDrawer
       opened={opened}
@@ -43,7 +43,7 @@ export function UpdateHueLightsDrawer({
       }
       waitingText="Waiting for the bridge"
       lights={staging.lights}
-      devices={bulbs === null ? undefined : staging.devices}
+      devices={devices === null ? undefined : staging.devices}
       vendor={HUE_STAGING}
     />
   );

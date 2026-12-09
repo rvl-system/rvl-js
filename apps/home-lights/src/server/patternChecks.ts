@@ -4,7 +4,7 @@ import {
   SOLID_FOR_BULBS,
 } from '../common/lightKinds.ts';
 import type { LightPattern } from '../common/messages.ts';
-import type { PatternType } from '../common/patterns.ts';
+import type { EditablePatternType } from '../common/patterns.ts';
 import { formatLightName } from '../common/stagedLights.ts';
 import { getLights } from './lights.ts';
 import { getPatterns } from './patterns.ts';
@@ -27,7 +27,7 @@ export function refusePatternsLightsCantUse(
       !canKindUsePatternType(light.kind, pattern.type)
     ) {
       throw new Error(
-        `"${formatLightName(light.name)}" is a Philips Hue light, which takes only a solid pattern`
+        `"${formatLightName(light.name)}" can't use the pattern "${pattern.name}"`
       );
     }
   }
@@ -35,7 +35,7 @@ export function refusePatternsLightsCantUse(
 
 export function refuseTypeLightsCantUse(
   patternId: number,
-  type: PatternType
+  type: EditablePatternType
 ): void {
   const kinds = listKindsUsingPattern(patternId, getScenes(), getLights());
   if ([...kinds].some((kind) => !canKindUsePatternType(kind, type))) {

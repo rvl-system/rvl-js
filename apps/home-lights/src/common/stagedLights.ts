@@ -1,6 +1,6 @@
 // The staging rules every vendor's lights share. A light is known by its
 // device's hardware ID, and keeps the device's name and address as of the
-// last commit: a board's channel, or the bridge's ID for a bulb's light. The
+// last commit: a board's channel, or the bridge's ID for a device's light. The
 // page and the server both run them, so a banner, a drawer and a commit can't
 // disagree
 

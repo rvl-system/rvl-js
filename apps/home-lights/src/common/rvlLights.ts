@@ -2,7 +2,7 @@
 // a board's channel as its address, and the one rule RVL adds, a channel that
 // two boards claim
 
-import type { Light, RvlLight } from './messages.ts';
+import type { Light, StripLight } from './messages.ts';
 import {
   type Device,
   formatLightName,
@@ -21,11 +21,11 @@ type SharedChannel = { channel: number; names: string[] };
 
 const NAME_LIST = new Intl.ListFormat('en', { type: 'conjunction' });
 
-export function selectRvlLights(lights: Light[]): RvlLight[] {
-  return lights.filter((light): light is RvlLight => light.kind === 'rvl');
+export function selectRvlLights(lights: Light[]): StripLight[] {
+  return lights.filter((light): light is StripLight => light.kind === 'strip');
 }
 
-type RvlKind = RvlLight['kind'];
+type RvlKind = StripLight['kind'];
 
 // The stored RVL lights and the listed boards, as the staging rules read them,
 // each with its kind for whoever writes the commit
@@ -47,7 +47,7 @@ export function toRvlStaging(
       })
     ),
     devices: boards.map(({ hardwareId, nickname, channel }) => ({
-      kind: 'rvl',
+      kind: 'strip',
       hardwareId,
       name: nickname,
       address: channel,

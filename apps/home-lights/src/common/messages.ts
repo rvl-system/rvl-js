@@ -91,9 +91,10 @@ export const ClientMessageSchema = Type.Intersect([
 
 export type Settings = { theme: Theme };
 
-// A light is a device known by its hardware ID: a board's, or a bulb's Zigbee
-// MAC. Its name and address are the device's as of the last commit, and don't
-// follow the device by themselves. A light in no zone has a null zone ID
+// A light is a device known by its hardware ID: a board's, or the Zigbee MAC
+// of a bulb or an outlet. Its name and address are the device's as of the last
+// commit, and don't follow the device by themselves. A light in no zone has a
+// null zone ID
 type LightBase = {
   id: number;
   hardwareId: string;
@@ -101,19 +102,25 @@ type LightBase = {
   zoneId: number | null;
 };
 
-export type RvlLight = LightBase & { kind: 'rvl'; channel: number };
+export type StripLight = LightBase & { kind: 'strip'; channel: number };
 
-// The bridge's v2 ID for the bulb's light, which a request to it needs
-export type HueLight = LightBase & { kind: 'hue'; bridgeLightId: string };
+// Each has the bridge's v2 ID for its light, which a request to it needs
+export type BulbLight = LightBase & { kind: 'bulb'; bridgeLightId: string };
+export type OutletLight = LightBase & { kind: 'outlet'; bridgeLightId: string };
 
-export type Light = RvlLight | HueLight;
+export type Light = StripLight | BulbLight | OutletLight;
 
-// A bulb as the bridge last listed it
-export type HueBulb = { hardwareId: string; lightId: string; name: string };
+// A light as the bridge last listed it, a bulb or an outlet
+export type HueDevice = {
+  kind: 'bulb' | 'outlet';
+  hardwareId: string;
+  lightId: string;
+  name: string;
+};
 
-// The bridge named in the server's file. Its bulbs are null until its first
+// The bridge named in the server's file. Its devices are null until its first
 // listing
-export type HueBridge = { address: string; bulbs: HueBulb[] | null };
+export type HueBridge = { address: string; devices: HueDevice[] | null };
 
 // A zone with no current scene has a null one
 export type Zone = {

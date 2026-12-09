@@ -11,6 +11,8 @@ AGENTS.md holds here too.
 - A vendor's name belongs inside the vendor's own code, which implements a
   shape the rest of the app shares. The server and the page draw that line
   differently.
+- Outside a vendor's own code, a light is named by its kind, `strip`, `bulb`
+  or `outlet`, as in `StripLight`.
 
 ### The server
 

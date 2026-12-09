@@ -95,6 +95,23 @@ export const PatternDraftSchema = Type.Union([
 
 export type PatternDraft = Type.Static<typeof PatternDraftSchema>;
 
-export type PatternType = PatternDraft['type'];
+// The types a person can make a pattern of
+export type EditablePatternType = PatternDraft['type'];
 
-export type Pattern = PatternDraft & { id: number };
+// The built-in pattern an outlet takes to be on, made with the database. It
+// is never changed or deleted, so no request can carry it
+const OnPatternSchema = Type.Object(
+  { name: Type.String(), type: Type.Literal('on') },
+  CLOSED
+);
+
+export const StoredPatternSchema = Type.Union([
+  PatternDraftSchema,
+  OnPatternSchema,
+]);
+
+export type EditablePattern = PatternDraft & { id: number };
+
+export type Pattern = Type.Static<typeof StoredPatternSchema> & { id: number };
+
+export type PatternType = Pattern['type'];

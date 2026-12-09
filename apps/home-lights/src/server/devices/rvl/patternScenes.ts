@@ -33,9 +33,12 @@ function convertColorForStrip(color: Color): {
 }
 
 // What a strip is sent for a pattern: the layers of its type, and for a
-// pattern with Spacing, that as the scene's distance period
+// pattern with Spacing, that as the scene's distance period. The server
+// refuses a strip the On pattern, so it is a bug
 export function buildPatternScene(pattern: Pattern): AnimationParameters {
   switch (pattern.type) {
+    case 'on':
+      throw new Error(`A strip has the On pattern, "${pattern.name}"`);
     case 'solid': {
       const { hue, saturation } = convertColorForStrip(pattern.color);
       return {

@@ -8,24 +8,26 @@ import { BatchAnswerSchema } from './schemas.ts';
 
 // Signify asks for about ten commands a second to lights, and doesn't say
 // whether a batch's items count as one each
-const PAUSE_PER_BULB = 100;
+const PAUSE_PER_LIGHT = 100;
 
-export type BulbState =
+// A light that can only switch is on with nothing more
+export type LightState =
   | { on: false }
+  | { on: true }
   | { on: true; brightness: number; color: { xy: Xy } | { mirek: number } };
 
-// A bulb by the bridge's ID for its light, and by its name for the log
-type BulbSet = { lightId: string; name: string; state: BulbState };
+// A light by the bridge's ID for it, and by its name for the log
+type LightSet = { lightId: string; name: string; state: LightState };
 
 const batchAnswer = Compile(BatchAnswerSchema);
 
 // One batch is in flight, and the newest waits behind it
 let sending = false;
-let held: BulbSet[] | undefined;
+let held: LightSet[] | undefined;
 
-function convertSetToLightPut({ lightId, state }: BulbSet): object {
-  if (!state.on) {
-    return { id: lightId, on: { on: false } };
+function convertSetToLightPut({ lightId, state }: LightSet): object {
+  if (!('brightness' in state)) {
+    return { id: lightId, on: { on: state.on } };
   }
   const { brightness, color } = state;
   return {
@@ -43,7 +45,7 @@ function convertSetToLightPut({ lightId, state }: BulbSet): object {
 // and a 404 for an ID it doesn't have. A light out of reach is routine, as
 // one switched off at the wall, so its errors are not logged. An error names
 // its light only in its description
-function logRefusals(sets: BulbSet[], status: number, body: unknown): void {
+function logRefusals(sets: LightSet[], status: number, body: unknown): void {
   if (!batchAnswer.Check(body)) {
     console.error(
       `The Philips Hue bridge answered the lights' states with ${String(status)}`
@@ -63,9 +65,9 @@ function logRefusals(sets: BulbSet[], status: number, body: unknown): void {
   }
 }
 
-async function sendBatches(first: BulbSet[]): Promise<void> {
+async function sendBatches(first: LightSet[]): Promise<void> {
   sending = true;
-  let sets: BulbSet[] | undefined = first;
+  let sets: LightSet[] | undefined = first;
   while (sets !== undefined && sets.length > 0) {
     const started = performance.now();
     try {
@@ -84,7 +86,7 @@ async function sendBatches(first: BulbSet[]): Promise<void> {
     }
     // Never below zero, which Node warns of
     await wait(
-      Math.max(0, sets.length * PAUSE_PER_BULB - (performance.now() - started))
+      Math.max(0, sets.length * PAUSE_PER_LIGHT - (performance.now() - started))
     );
     sets = held;
     held = undefined;
@@ -92,9 +94,9 @@ async function sendBatches(first: BulbSet[]): Promise<void> {
   sending = false;
 }
 
-// Sends every bulb its state in one batch, without waiting. A batch that
+// Sends every light its state in one batch, without waiting. A batch that
 // comes while one is in flight replaces any held before it
-export function setBulbStates(sets: BulbSet[]): void {
+export function setLightStates(sets: LightSet[]): void {
   if (sending) {
     held = sets;
     return;

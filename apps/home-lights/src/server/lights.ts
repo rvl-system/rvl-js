@@ -5,12 +5,14 @@ import { getDatabase, refuseMissingKey, runInTransaction } from './database.ts';
 
 // The column a kind's address is stored in
 const ADDRESS_COLUMNS = {
-  rvl: 'channel',
-  hue: 'bridge_light_id',
+  strip: 'channel',
+  bulb: 'bridge_light_id',
+  outlet: 'bridge_light_id',
 } as const satisfies Record<Light['kind'], string>;
 
 type AddressOfKind =
-  { kind: 'rvl'; address: number } | { kind: 'hue'; address: string };
+  | { kind: 'strip'; address: number }
+  | { kind: 'bulb' | 'outlet'; address: string };
 
 // What a vendor hands over once it has worked out its commit
 type LightsCommit = {
@@ -28,10 +30,13 @@ function readLight(row: Record<string, SQLOutputValue>): Light {
     (typeof zoneId === 'number' || zoneId === null)
   ) {
     const base = { id, hardwareId, name, zoneId };
-    if (kind === 'rvl' && typeof channel === 'number') {
+    if (kind === 'strip' && typeof channel === 'number') {
       return { ...base, kind, channel };
     }
-    if (kind === 'hue' && typeof bridgeLightId === 'string') {
+    if (
+      (kind === 'bulb' || kind === 'outlet') &&
+      typeof bridgeLightId === 'string'
+    ) {
       return { ...base, kind, bridgeLightId };
     }
   }
@@ -81,7 +86,7 @@ export function saveLightsCommit({
       'UPDATE lights SET channel = -id WHERE id = ?'
     );
     for (const light of updated) {
-      if (light.kind === 'rvl') {
+      if (light.kind === 'strip') {
         park.run(light.id);
       }
     }

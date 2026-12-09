@@ -14,13 +14,18 @@ import {
 const LISTING_PERIOD = 5000;
 
 // Known by its device's Zigbee MAC, which a new pairing doesn't change. Its
-// light ID is the bridge's, which a request to it needs
-type Bulb = { hardwareId: string; lightId: string; name: string };
+// light ID is the bridge's, which a request to it needs. A plug can't dim
+type ListedLight = {
+  hardwareId: string;
+  lightId: string;
+  name: string;
+  dimmable: boolean;
+};
 
 type WatchOptions = {
   bridge: Bridge;
   // Called with the first listing, and with each that differs from the last
-  onBulbsChange: (bulbs: Bulb[]) => void;
+  onLightsChange: (lights: ListedLight[]) => void;
 };
 
 const lightListing = Compile(LightListingSchema);
@@ -35,10 +40,10 @@ async function readListing(path: string): Promise<unknown> {
   return body;
 }
 
-// A bulb is a light with something to dim, alone on its device. A plug has
-// nothing to dim, and a device's several lights would share one MAC. In order
-// of hardware ID, so two listings of the same bulbs are the same
-async function listBulbs(): Promise<Bulb[]> {
+// Each light alone on its device, since a device's several lights would share
+// one MAC. In order of hardware ID, so two listings of the same lights are the
+// same
+async function listLights(): Promise<ListedLight[]> {
   // One after the other, on the one connection
   const lights = await readListing('/clip/v2/resource/light');
   const devices = await readListing('/clip/v2/resource/device');
@@ -52,7 +57,7 @@ async function listBulbs(): Promise<Bulb[]> {
   ) {
     throw new Error('It listed its lights in a shape the app does not know');
   }
-  const bulbs: Bulb[] = [];
+  const listed: ListedLight[] = [];
   for (const light of lights.data) {
     const deviceId = light.owner.rid;
     const device = devices.data.find(({ id }) => id === deviceId);
@@ -61,39 +66,39 @@ async function listBulbs(): Promise<Bulb[]> {
     )?.mac_address;
     const alone =
       lights.data.filter(({ owner }) => owner.rid === deviceId).length === 1;
-    if (
-      light.dimming !== undefined &&
-      alone &&
-      device !== undefined &&
-      hardwareId !== undefined
-    ) {
-      bulbs.push({ hardwareId, lightId: light.id, name: device.metadata.name });
+    if (alone && device !== undefined && hardwareId !== undefined) {
+      listed.push({
+        hardwareId,
+        lightId: light.id,
+        name: device.metadata.name,
+        dimmable: light.dimming !== undefined,
+      });
     }
   }
-  return bulbs.sort((a, b) => a.hardwareId.localeCompare(b.hardwareId));
+  return listed.sort((a, b) => a.hardwareId.localeCompare(b.hardwareId));
 }
 
 // Opens the one connection to the bridge, which the lights' states go on too,
 // and lists the bridge every 5 s, each listing 5 s after the last one ends.
 // One that fails keeps the last, and is logged once until a listing works
 // again
-export function startBridge({ bridge, onBulbsChange }: WatchOptions): void {
+export function startBridge({ bridge, onLightsChange }: WatchOptions): void {
   openBridgeConnection(bridge);
   let last: string | undefined;
   let failing = false;
   async function listOnce(): Promise<void> {
     try {
-      const bulbs = await listBulbs();
+      const lights = await listLights();
       if (failing) {
         failing = false;
         console.log(
           `The Philips Hue bridge at ${bridge.address} answers again`
         );
       }
-      const listed = JSON.stringify(bulbs);
+      const listed = JSON.stringify(lights);
       if (listed !== last) {
         last = listed;
-        onBulbsChange(bulbs);
+        onLightsChange(lights);
       }
     } catch (error) {
       if (!failing) {

@@ -11,10 +11,10 @@ type Props = { lights: Light[]; hueBridge: HueBridge | null };
 
 // Neither shows with no bridge, or before its first listing
 export function HueBanners({ lights, hueBridge }: Props) {
-  if (hueBridge?.bulbs == null) {
+  if (hueBridge?.devices == null) {
     return null;
   }
-  const staging = toHueStaging(lights, hueBridge.bulbs);
+  const staging = toHueStaging(lights, hueBridge.devices);
   return (
     <LightBanners
       vendor="Philips Hue"

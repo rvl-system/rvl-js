@@ -5,11 +5,11 @@ import { Compile } from 'typebox/compile';
 import {
   type Pattern,
   type PatternDraft,
-  PatternDraftSchema,
+  StoredPatternSchema,
 } from '../common/patterns.ts';
 import { getDatabase, refuseTakenName } from './database.ts';
 
-const draftValidator = Compile(PatternDraftSchema);
+const storedValidator = Compile(StoredPatternSchema);
 
 // A type's own fields are stored as JSON, so a stored pattern has no type
 // until it is checked. One that fails is a database older than a change to a
@@ -22,7 +22,7 @@ function readPattern(row: Record<string, SQLOutputValue>): Pattern {
     typeof stored === 'object' && stored !== null
       ? { ...stored, name, type }
       : undefined;
-  if (typeof id !== 'number' || !draftValidator.Check(draft)) {
+  if (typeof id !== 'number' || !storedValidator.Check(draft)) {
     throw new Error(
       `The database has a pattern that cannot be read, "${String(name)}"`
     );

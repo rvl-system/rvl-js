@@ -1,24 +1,29 @@
-// Philips Hue's lights against the bulbs on the bridge: the shared staging
-// rules, with the bridge's ID for a bulb's light as its address. Two bulbs
-// can't claim one light ID, so a bulb's only problem is being out of line
+// Philips Hue's lights against the devices on the bridge: the shared staging
+// rules, with the bridge's ID for a device's light as its address. Two devices
+// can't claim one light ID, so a light's only problem is being out of line
 
-import type { HueBulb, HueLight, Light } from './messages.ts';
+import type { BulbLight, HueDevice, Light, OutletLight } from './messages.ts';
 import type { Device, StagedLight } from './stagedLights.ts';
 
 // The server's file that names the bridge, as the page shows its path
 export const HUE_BRIDGE_FILE = '~/.homelights/hue-bridge.json';
 
+export type HueLight = BulbLight | OutletLight;
+
 export function selectHueLights(lights: Light[]): HueLight[] {
-  return lights.filter((light): light is HueLight => light.kind === 'hue');
+  return lights.filter(
+    (light): light is HueLight =>
+      light.kind === 'bulb' || light.kind === 'outlet'
+  );
 }
 
 type HueKind = HueLight['kind'];
 
-// The stored bulbs and the listed ones, as the staging rules read them, each
-// with its kind for whoever writes the commit
+// The stored lights and the listed devices, as the staging rules read them,
+// each with its kind for whoever writes the commit
 export function toHueStaging(
   lights: Light[],
-  bulbs: HueBulb[]
+  devices: HueDevice[]
 ): {
   lights: (StagedLight<string> & { kind: HueKind })[];
   devices: (Device<string> & { kind: HueKind })[];
@@ -33,8 +38,8 @@ export function toHueStaging(
         address: bridgeLightId,
       })
     ),
-    devices: bulbs.map(({ hardwareId, name, lightId }) => ({
-      kind: 'hue',
+    devices: devices.map(({ kind, hardwareId, name, lightId }) => ({
+      kind,
       hardwareId,
       name,
       address: lightId,
