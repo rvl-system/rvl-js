@@ -8,7 +8,7 @@ import {
 } from 'rvl-components';
 
 import { type Light, type Zone } from '../common/messages.ts';
-import { formatLightName } from '../common/rvlLights.ts';
+import { formatLightName } from '../common/stagedLights.ts';
 import { setLightZone } from './connection.ts';
 
 type FormProps = { light: Light; zones: Zone[]; onSaved: () => void };

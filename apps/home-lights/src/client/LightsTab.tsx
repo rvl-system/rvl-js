@@ -4,7 +4,7 @@ import { IconPencil, IconTrash } from '@tabler/icons-react';
 import { useState } from 'react';
 
 import { type Light, type Zone } from '../common/messages.ts';
-import { formatLightName } from '../common/rvlLights.ts';
+import { formatLightName } from '../common/stagedLights.ts';
 import { askToDelete } from './askToDelete.tsx';
 import { deleteLight } from './connection.ts';
 import { LightDrawer } from './LightDrawer.tsx';
@@ -33,16 +33,19 @@ function LightItem({ light, zones, onEdit }: ItemProps) {
         </Text>
       </Box>
       <Group gap="xs" wrap="nowrap">
-        <ActionIcon
-          variant="subtle"
-          color="gray"
-          aria-label={`Edit ${name}`}
-          onClick={() => {
-            onEdit(light);
-          }}
-        >
-          <IconPencil size={18} />
-        </ActionIcon>
+        {/* A bulb has no zone until a bulb is sent its state */}
+        {light.kind === 'rvl' && (
+          <ActionIcon
+            variant="subtle"
+            color="gray"
+            aria-label={`Edit ${name}`}
+            onClick={() => {
+              onEdit(light);
+            }}
+          >
+            <IconPencil size={18} />
+          </ActionIcon>
+        )}
         <ActionIcon
           variant="subtle"
           color="gray"
@@ -77,7 +80,8 @@ export function LightsTab({ lights, zones }: Props) {
     <Container size="sm">
       {lights.length === 0 ? (
         <Text c="dimmed">
-          No lights yet. Add RVL lights with Update Lights, under Settings.
+          No lights yet. Add them with Update Lights, under RVL or Philips Hue
+          in Settings.
         </Text>
       ) : (
         <Stack>

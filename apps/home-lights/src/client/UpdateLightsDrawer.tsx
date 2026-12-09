@@ -11,23 +11,34 @@ import {
 import { IconCheck } from '@tabler/icons-react';
 import { useState } from 'react';
 import { DrawerFooter, FormDrawer } from 'rvl-components';
-import { useFleetBoards } from 'rvl-setup/client';
 
-import { type Light } from '../common/messages.ts';
 import {
   type Commit,
-  describeSharedChannel,
-  type FleetBoard,
+  type Device,
   formatLightName,
-  hasProblem,
-  listSharedChannels,
   type Picks,
   planCommit,
-} from '../common/rvlLights.ts';
+  type StagedLight,
+} from '../common/stagedLights.ts';
 import { askToDelete } from './askToDelete.tsx';
-import { reconcileLights } from './connection.ts';
 import { LightName } from './LightName.tsx';
 import { keepOfferedPicks, type LightRow, listRows } from './lightRows.ts';
+
+// What a kind of light tells the drawer about itself
+export type StagingKind<Address> = {
+  // A row's detail for an address that stays, if it has one to show
+  describeAddress: (address: Address) => string | undefined;
+  // A row's detail for an address the commit changes
+  describeAddressChange: (from: Address, to: Address) => string;
+  // What makes a commit's result invalid, each in words
+  listProblems: (
+    result: Device<Address>[],
+    devices: Device<Address>[]
+  ) => string[];
+  commit: (picks: Picks) => Promise<boolean>;
+  // With no light stored and no device listed
+  noneFound: string;
+};
 
 const NO_PICKS: Picks = { addHardwareIds: [], deleteLightIds: [] };
 
@@ -37,7 +48,11 @@ function toggle<Value>(values: Value[], value: Value): Value[] {
     : [...values, value];
 }
 
-function describeCommit({ added, deleted, updated }: Commit): string {
+function describeCommit<Address>({
+  added,
+  deleted,
+  updated,
+}: Commit<Address>): string {
   const counts: [string, number][] = [
     ['add', added.length],
     ['delete', deleted.length],
@@ -53,34 +68,34 @@ function describeCommit({ added, deleted, updated }: Commit): string {
 }
 
 // What the row's light has stored, and what the commit will change it to
-function listRowDetails(row: LightRow): string[] {
-  if (row.kind !== 'changing') {
-    return [`Channel ${row.channel}`];
-  }
-  const { board } = row;
-  return [
-    board.channel === row.channel
-      ? `Channel ${row.channel}`
-      : `Channel ${row.channel} to ${board.channel}`,
-    ...(board.nickname === row.name
-      ? []
-      : [`${formatLightName(row.name)} to ${formatLightName(board.nickname)}`]),
-  ];
+function listRowDetails<Address>(
+  row: LightRow<Address>,
+  kind: StagingKind<Address>
+): string[] {
+  const addressDetail =
+    row.kind === 'changing' && row.device.address !== row.address
+      ? kind.describeAddressChange(row.address, row.device.address)
+      : kind.describeAddress(row.address);
+  const nameDetail =
+    row.kind === 'changing' && row.device.name !== row.name
+      ? `${formatLightName(row.name)} to ${formatLightName(row.device.name)}`
+      : undefined;
+  return [addressDetail, nameDetail].filter((detail) => detail !== undefined);
 }
 
-type RowProps = {
-  row: LightRow;
+type RowProps<Address> = {
+  row: LightRow<Address>;
   picks: Picks;
   onPick: (picks: Picks) => void;
 };
 
-function RowAction({ row, picks, onPick }: RowProps) {
+function RowAction<Address>({ row, picks, onPick }: RowProps<Address>) {
   switch (row.kind) {
     case 'matching':
       return (
         <IconCheck
           color="var(--mantine-color-green-6)"
-          aria-label="Matches its board"
+          aria-label="Matches its device"
         />
       );
     case 'changing':
@@ -123,12 +138,17 @@ function RowAction({ row, picks, onPick }: RowProps) {
   }
 }
 
-function Row({ row, picks, onPick }: RowProps) {
+function Row<Address>({
+  row,
+  picks,
+  onPick,
+  kind,
+}: RowProps<Address> & { kind: StagingKind<Address> }) {
   return (
     <Group justify="space-between" wrap="nowrap">
       <Box miw={0}>
         <LightName name={row.name} />
-        {listRowDetails(row).map((detail) => (
+        {listRowDetails(row, kind).map((detail) => (
           <Text key={detail} size="sm" c="dimmed">
             {detail}
           </Text>
@@ -139,29 +159,36 @@ function Row({ row, picks, onPick }: RowProps) {
   );
 }
 
-type FormProps = {
-  lights: Light[];
-  boards: FleetBoard[];
+type FormProps<Address> = {
+  lights: StagedLight<Address>[];
+  devices: Device<Address>[];
+  kind: StagingKind<Address>;
   onSaved: () => void;
 };
 
-// Mounted only while the drawer is open with the fleet in view, so the picks
+// Mounted only while the drawer is open with the devices listed, so the picks
 // are lost when it closes
-function LightsForm({ lights, boards, onSaved }: FormProps) {
+function LightsForm<Address>({
+  lights,
+  devices,
+  kind,
+  onSaved,
+}: FormProps<Address>) {
   const [picks, setPicks] = useState(NO_PICKS);
   const [saving, setSaving] = useState(false);
-  const rows = listRows(lights, boards);
+  const rows = listRows(lights, devices);
   const offered = keepOfferedPicks(picks, rows);
   if (offered !== picks) {
     setPicks(offered);
   }
-  const commit = planCommit(lights, boards, offered);
+  const commit = planCommit(lights, devices, offered);
   const changes =
     commit.added.length + commit.deleted.length + commit.updated.length;
+  const problems = kind.listProblems(commit.result, devices);
 
   async function save(): Promise<void> {
     setSaving(true);
-    const saved = await reconcileLights(offered);
+    const saved = await kind.commit(offered);
     setSaving(false);
     if (saved) {
       onSaved();
@@ -183,7 +210,7 @@ function LightsForm({ lights, boards, onSaved }: FormProps) {
   }
 
   if (rows.length === 0) {
-    return <Text c="dimmed">No boards found.</Text>;
+    return <Text c="dimmed">{kind.noneFound}</Text>;
   }
   return (
     <>
@@ -194,21 +221,22 @@ function LightsForm({ lights, boards, onSaved }: FormProps) {
             row={row}
             picks={offered}
             onPick={setPicks}
+            kind={kind}
           />
         ))}
       </Stack>
       {/* What makes the result invalid stays with the button, so a disabled
           button is never without its reason */}
       <DrawerFooter>
-        {listSharedChannels(commit.result, boards).map((shared) => (
-          <Text key={shared.channel} size="sm" c="red">
-            {describeSharedChannel(shared)}
+        {problems.map((problem) => (
+          <Text key={problem} size="sm" c="red">
+            {problem}
           </Text>
         ))}
         <Button
           fullWidth
           loading={saving}
-          disabled={changes === 0 || hasProblem(commit.result, boards)}
+          disabled={changes === 0 || problems.length > 0}
           onClick={confirm}
         >
           {describeCommit(commit)}
@@ -218,38 +246,50 @@ function LightsForm({ lights, boards, onSaved }: FormProps) {
   );
 }
 
-type Props = {
+type Props<Address> = {
   opened: boolean;
   onClose: () => void;
-  lights: Light[];
-  rvlEnabled: boolean;
+  // Why the devices can't be listed at all, shown in place of the rows
+  offText: string | undefined;
+  // Shown until the first listing
+  waitingText: string;
+  lights: StagedLight<Address>[];
+  // Undefined until the first listing
+  devices: Device<Address>[] | undefined;
+  kind: StagingKind<Address>;
 };
 
-export function UpdateLightsDrawer({
+// A kind's lights against its devices, with adds and deletes staged and saved
+// by one commit
+export function UpdateLightsDrawer<Address>({
   opened,
   onClose,
+  offText,
+  waitingText,
   lights,
-  rvlEnabled,
-}: Props) {
-  const boards = useFleetBoards();
-
+  devices,
+  kind,
+}: Props<Address>) {
   function renderBody() {
-    if (!rvlEnabled) {
-      return (
-        <Text c="dimmed">
-          RVL is off. Start the app with --interface to use it.
-        </Text>
-      );
+    if (offText !== undefined) {
+      return <Text c="dimmed">{offText}</Text>;
     }
-    if (boards === undefined) {
+    if (devices === undefined) {
       return (
         <Group gap="sm">
           <Loader size="sm" />
-          <Text c="dimmed">Waiting for the fleet</Text>
+          <Text c="dimmed">{waitingText}</Text>
         </Group>
       );
     }
-    return <LightsForm lights={lights} boards={boards} onSaved={onClose} />;
+    return (
+      <LightsForm
+        lights={lights}
+        devices={devices}
+        kind={kind}
+        onSaved={onClose}
+      />
+    );
   }
 
   return (

@@ -3,9 +3,11 @@ import { useDisclosure } from '@mantine/hooks';
 import { openConfirmModal } from '@mantine/modals';
 import { SelectField } from 'rvl-components';
 
+import { HUE_BRIDGE_FILE } from '../common/hueLights.ts';
 import { type State, type Theme, THEMES } from '../common/messages.ts';
 import { rebootServer, setTheme } from './connection.ts';
-import { UpdateLightsDrawer } from './UpdateLightsDrawer.tsx';
+import { UpdateHueLightsDrawer } from './UpdateHueLightsDrawer.tsx';
+import { UpdateRvlLightsDrawer } from './UpdateRvlLightsDrawer.tsx';
 
 const THEME_LABELS: Record<Theme, string> = {
   auto: 'Auto',
@@ -25,7 +27,8 @@ function askToRebootServer(): void {
 }
 
 export function SettingsTab({ state }: { state: State }) {
-  const [updatingLights, { open, close }] = useDisclosure();
+  const [updatingRvl, rvlDrawer] = useDisclosure();
+  const [updatingHue, hueDrawer] = useDisclosure();
   return (
     <Container size="sm">
       <Stack>
@@ -45,17 +48,39 @@ export function SettingsTab({ state }: { state: State }) {
           </Button>
         </Group>
         <Title order={2} size="h4" mt="md">
+          Philips Hue
+        </Title>
+        {state.hueBridge === null ? (
+          <Text size="sm" c="dimmed">
+            No bridge is configured. The app reads one from {HUE_BRIDGE_FILE}{' '}
+            when it starts.
+          </Text>
+        ) : (
+          <Text>Bridge IP: {state.hueBridge.address}</Text>
+        )}
+        <Group>
+          <Button variant="default" onClick={hueDrawer.open}>
+            Update Lights
+          </Button>
+        </Group>
+        <Title order={2} size="h4" mt="md">
           RVL
         </Title>
         <Group>
-          <Button variant="default" onClick={open}>
+          <Button variant="default" onClick={rvlDrawer.open}>
             Update Lights
           </Button>
         </Group>
       </Stack>
-      <UpdateLightsDrawer
-        opened={updatingLights}
-        onClose={close}
+      <UpdateHueLightsDrawer
+        opened={updatingHue}
+        onClose={hueDrawer.close}
+        lights={state.lights}
+        hueBridge={state.hueBridge}
+      />
+      <UpdateRvlLightsDrawer
+        opened={updatingRvl}
+        onClose={rvlDrawer.close}
         lights={state.lights}
         rvlEnabled={state.rvlEnabled}
       />

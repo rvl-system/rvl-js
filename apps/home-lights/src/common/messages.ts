@@ -22,10 +22,15 @@ export type LightPattern = Type.Static<typeof LightPatternSchema>;
 const ClientRequestSchema = Type.Union([
   Type.Object({ type: Type.Literal('setTheme'), theme: Type.Enum(THEMES) }),
   Type.Object({ type: Type.Literal('rebootServer') }),
-  // One commit: the boards to add, the lights to delete, and every light whose
-  // board has another channel or name brought in line
+  // One commit of a kind's lights: the devices to add, the lights to delete,
+  // and every light whose device has another name or address brought in line
   Type.Object({
-    type: Type.Literal('reconcileLights'),
+    type: Type.Literal('reconcileRvlLights'),
+    addHardwareIds: Type.Array(Type.String()),
+    deleteLightIds: Type.Array(Type.Integer()),
+  }),
+  Type.Object({
+    type: Type.Literal('reconcileHueLights'),
     addHardwareIds: Type.Array(Type.String()),
     deleteLightIds: Type.Array(Type.Integer()),
   }),
@@ -86,16 +91,29 @@ export const ClientMessageSchema = Type.Intersect([
 
 export type Settings = { theme: Theme };
 
-// An RVL light is a board, known by its hardware ID. Its channel and name are
-// the board's as of the last commit, and don't follow the board by themselves.
-// A light in no zone has a null zone ID
-export type Light = {
+// A light is a device known by its hardware ID: a board's, or a bulb's Zigbee
+// MAC. Its name and address are the device's as of the last commit, and don't
+// follow the device by themselves. A light in no zone has a null zone ID
+type LightBase = {
   id: number;
   hardwareId: string;
-  channel: number;
   name: string;
   zoneId: number | null;
 };
+
+export type RvlLight = LightBase & { kind: 'rvl'; channel: number };
+
+// The bridge's v2 ID for the bulb's light, which a request to it needs
+export type HueLight = LightBase & { kind: 'hue'; bridgeLightId: string };
+
+export type Light = RvlLight | HueLight;
+
+// A bulb as the bridge last listed it
+export type HueBulb = { hardwareId: string; lightId: string; name: string };
+
+// The bridge named in the server's file. Its bulbs are null until its first
+// listing
+export type HueBridge = { address: string; bulbs: HueBulb[] | null };
 
 // A zone with no current scene has a null one
 export type Zone = {
@@ -112,12 +130,13 @@ export type Scene = {
   lightPatterns: LightPattern[];
 };
 
-// rvlEnabled is whether the server was started with an interface. The zones,
-// the scenes, the lights and the patterns are each in the order they were
-// added
+// rvlEnabled is whether the server was started with an interface, and
+// hueBridge is null when no file names a bridge. The zones, the scenes, the
+// lights and the patterns are each in the order they were added
 export type State = {
   settings: Settings;
   rvlEnabled: boolean;
+  hueBridge: HueBridge | null;
   zones: Zone[];
   scenes: Scene[];
   lights: Light[];

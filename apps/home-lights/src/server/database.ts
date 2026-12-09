@@ -3,15 +3,19 @@ import { homedir } from 'node:os';
 import { dirname, join } from 'node:path';
 import { DatabaseSync } from 'node:sqlite';
 
-const DATABASE_FILE = join(homedir(), '.homelights', 'db.sqlite');
+// Beside the database, the bridge's file, which the app only reads
+export const APP_FOLDER = join(homedir(), '.homelights');
+const DATABASE_FILE = join(APP_FOLDER, 'db.sqlite');
 
 // Step n is STEPS[n - 1], and user_version is the last one applied. There is
 // one, the schema, until the app is deployed, and a database made before an
 // edit to it is deleted, not migrated. A second step needs the file copied
 // aside before it runs, which nothing here does yet.
 //
-// A light's channel has no range check: a commit parks a light on a negative
-// one before giving it its new channel.
+// A strip has a channel and a bulb the bridge's ID for its light, by the check
+// on its row. A unique column takes any number of nulls. A channel has no
+// range check: a commit parks a strip on a negative one before giving it its
+// new channel.
 //
 // A light with no row in scene_lights is off in that scene, so a light that
 // joins a zone joins its scenes as off with nothing written.
@@ -34,10 +38,17 @@ const STEPS = [
   ) STRICT;
   CREATE TABLE lights (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
-    hardware_id TEXT NOT NULL UNIQUE,
-    channel INTEGER NOT NULL UNIQUE,
+    kind TEXT NOT NULL CHECK (kind IN ('rvl', 'hue')),
+    hardware_id TEXT NOT NULL,
+    channel INTEGER UNIQUE,
+    bridge_light_id TEXT UNIQUE,
     name TEXT NOT NULL,
-    zone_id INTEGER REFERENCES zones (id) ON DELETE SET NULL
+    zone_id INTEGER REFERENCES zones (id) ON DELETE SET NULL,
+    UNIQUE (kind, hardware_id),
+    CHECK (
+      kind = 'rvl' AND channel IS NOT NULL AND bridge_light_id IS NULL
+      OR kind = 'hue' AND bridge_light_id IS NOT NULL AND channel IS NULL
+    )
   ) STRICT;
   CREATE TABLE patterns (
     id INTEGER PRIMARY KEY AUTOINCREMENT,

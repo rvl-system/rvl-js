@@ -3,10 +3,12 @@ import { PROPERTY_RANGES } from 'rvl-node/constants';
 
 import { type State } from '../common/messages.ts';
 import { type Pattern } from '../common/patterns.ts';
+import { selectRvlLights } from '../common/rvlLights.ts';
 import { buildPatternScene } from './patternScenes.ts';
 
-// A light is lit when its zone is on and the zone's current scene gives it a
-// pattern. Every other light is off, and so is one in no zone
+// An RVL light is lit when its zone is on and the zone's current scene gives
+// it a pattern. Every other light is off, and so is one in no zone. Nothing is
+// sent to a bulb yet
 function findLitChannels({
   zones,
   scenes,
@@ -14,7 +16,7 @@ function findLitChannels({
   patterns,
 }: State): Map<number, Pattern> {
   const lit = new Map<number, Pattern>();
-  for (const light of lights) {
+  for (const light of selectRvlLights(lights)) {
     const zone = zones.find(({ id }) => id === light.zoneId);
     if (zone === undefined || !zone.power) {
       continue;

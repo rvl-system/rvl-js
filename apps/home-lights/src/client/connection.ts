@@ -10,7 +10,7 @@ import {
   type Theme,
 } from '../common/messages.ts';
 import { type PatternDraft } from '../common/patterns.ts';
-import { type Picks } from '../common/rvlLights.ts';
+import { type Picks } from '../common/stagedLights.ts';
 import { connectedAtom, stateAtom } from './state.ts';
 
 const RETRY_DELAY = 250;
@@ -128,9 +128,16 @@ export function rebootServer(): Promise<boolean> {
   return sendRequest({ type: 'rebootServer' }, 'Failed to reboot the server');
 }
 
-export function reconcileLights(picks: Picks): Promise<boolean> {
+export function reconcileRvlLights(picks: Picks): Promise<boolean> {
   return sendRequest(
-    { type: 'reconcileLights', ...picks },
+    { type: 'reconcileRvlLights', ...picks },
+    'Failed to update the lights'
+  );
+}
+
+export function reconcileHueLights(picks: Picks): Promise<boolean> {
+  return sendRequest(
+    { type: 'reconcileHueLights', ...picks },
     'Failed to update the lights'
   );
 }

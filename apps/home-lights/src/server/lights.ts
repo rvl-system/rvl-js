@@ -4,11 +4,11 @@ import { type Light } from '../common/messages.ts';
 import {
   describeSharedChannel,
   type FleetBoard,
-  hasProblem,
+  hasRvlProblem,
   listSharedChannels,
-  type Picks,
-  planCommit,
+  toRvlStaging,
 } from '../common/rvlLights.ts';
+import { type Picks, planCommit } from '../common/stagedLights.ts';
 import { getDatabase, refuseMissingKey, runInTransaction } from './database.ts';
 
 // The boards Setup last handed over, kept through a leave of the fleet.
@@ -20,24 +20,29 @@ export function storeFleetBoards(latest: FleetBoard[]): void {
 }
 
 function readLight(row: Record<string, SQLOutputValue>): Light {
-  const { id, hardwareId, channel, name, zoneId } = row;
+  const { id, kind, hardwareId, channel, bridgeLightId, name, zoneId } = row;
   if (
-    typeof id !== 'number' ||
-    typeof hardwareId !== 'string' ||
-    typeof channel !== 'number' ||
-    typeof name !== 'string' ||
-    (typeof zoneId !== 'number' && zoneId !== null)
+    typeof id === 'number' &&
+    typeof hardwareId === 'string' &&
+    typeof name === 'string' &&
+    (typeof zoneId === 'number' || zoneId === null)
   ) {
-    throw new Error('The database has a light that cannot be read');
+    const base = { id, hardwareId, name, zoneId };
+    if (kind === 'rvl' && typeof channel === 'number') {
+      return { ...base, kind, channel };
+    }
+    if (kind === 'hue' && typeof bridgeLightId === 'string') {
+      return { ...base, kind, bridgeLightId };
+    }
   }
-  return { id, hardwareId, channel, name, zoneId };
+  throw new Error('The database has a light that cannot be read');
 }
 
 // In the order they were added
 export function getLights(): Light[] {
   return getDatabase()
     .prepare(
-      'SELECT id, hardware_id AS hardwareId, channel, name, zone_id AS zoneId FROM lights ORDER BY id'
+      'SELECT id, kind, hardware_id AS hardwareId, channel, bridge_light_id AS bridgeLightId, name, zone_id AS zoneId FROM lights ORDER BY id'
     )
     .all()
     .map(readLight);
@@ -57,21 +62,20 @@ export function setLightZone(id: number, zoneId: number | null): void {
 
 // Throws to refuse a commit, in words for the page. The lights' channels and
 // names are read from the boards here, never from the request
-export function reconcileLights(picks: Picks): void {
+export function reconcileRvlLights(picks: Picks): void {
   if (boards === undefined) {
     throw new Error('The boards have not been listed yet');
   }
-  const listed = boards;
-  const lights = getLights();
+  const { lights, devices } = toRvlStaging(getLights(), boards);
   const isKnown = (hardwareId: string) =>
-    listed.some((board) => board.hardwareId === hardwareId) ||
+    devices.some((board) => board.hardwareId === hardwareId) ||
     lights.some((light) => light.hardwareId === hardwareId);
   if (!picks.addHardwareIds.every(isKnown)) {
     throw new Error('A board to add is no longer listed');
   }
-  const commit = planCommit(lights, listed, picks);
-  if (hasProblem(commit.result, listed)) {
-    const shared = listSharedChannels(commit.result, listed);
+  const commit = planCommit(lights, devices, picks);
+  if (hasRvlProblem(commit.result, devices)) {
+    const shared = listSharedChannels(commit.result, devices);
     throw new Error(
       ['Not saved', ...shared.map(describeSharedChannel)].join('. ')
     );
@@ -95,13 +99,13 @@ export function reconcileLights(picks: Picks): void {
       'UPDATE lights SET channel = ?, name = ? WHERE id = ?'
     );
     for (const light of commit.updated) {
-      update.run(light.channel, light.name, light.id);
+      update.run(light.address, light.name, light.id);
     }
     const add = database.prepare(
-      'INSERT INTO lights (hardware_id, channel, name) VALUES (?, ?, ?)'
+      "INSERT INTO lights (kind, hardware_id, channel, name) VALUES ('rvl', ?, ?, ?)"
     );
     for (const light of commit.added) {
-      add.run(light.hardwareId, light.channel, light.name);
+      add.run(light.hardwareId, light.address, light.name);
     }
   });
 }

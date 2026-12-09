@@ -22,9 +22,9 @@ import { useAtomValue } from 'jotai';
 import { useEffect } from 'react';
 
 import { type Theme } from '../common/messages.ts';
+import { HueBanners, RvlBanners } from './LightBanners.tsx';
 import { LightsTab } from './LightsTab.tsx';
 import { PatternsTab } from './PatternsTab.tsx';
-import { RvlBanners } from './RvlBanners.tsx';
 import { SettingsTab } from './SettingsTab.tsx';
 import { SetupTab } from './SetupTab.tsx';
 import { connectedAtom, stateAtom } from './state.ts';
@@ -128,6 +128,7 @@ export function App() {
         <AppShell.Main>
           <Box pb={BOTTOM_INSET}>
             <RvlBanners lights={state.lights} />
+            <HueBanners lights={state.lights} hueBridge={state.hueBridge} />
             <Tabs.Panel value="zones">
               <ZonesTab
                 zones={state.zones}
