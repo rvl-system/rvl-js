@@ -5,7 +5,6 @@ import { join } from 'node:path';
 import fastifyStatic from '@fastify/static';
 import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
-import { startFleetAndSetup } from 'rvl-setup/server';
 import { Compile } from 'typebox/compile';
 
 import {
@@ -17,19 +16,18 @@ import {
   type State,
 } from '../common/messages.ts';
 import { openDatabase } from './database.ts';
-import { readHueBridgeFile } from './hueBridgeFile.ts';
 import {
-  getHueBridge,
-  reconcileHueLights,
-  watchHueBridge,
-} from './hueLights.ts';
+  commitVendorLights as commitHueLights,
+  getVendorState as getHueState,
+  startVendor as startHue,
+} from './devices/hue/index.ts';
+import { refreshLights } from './devices/refresh.ts';
 import {
-  deleteLight,
-  getLights,
-  reconcileRvlLights,
-  setLightZone,
-  storeFleetBoards,
-} from './lights.ts';
+  commitVendorLights as commitRvlLights,
+  getVendorState as getRvlState,
+  startVendor as startRvl,
+} from './devices/rvl/index.ts';
+import { deleteLight, getLights, setLightZone } from './lights.ts';
 import {
   refusePatternsLightsCantUse,
   refuseTypeLightsCantUse,
@@ -40,7 +38,6 @@ import {
   getPatterns,
   updatePattern,
 } from './patterns.ts';
-import { refreshLights } from './refresh.ts';
 import {
   createScene,
   deleteScene,
@@ -73,7 +70,6 @@ type ServerOptions = {
 type Socket = fastifyWebsocket.WebSocket;
 
 const clients = new Set<Socket>();
-let rvlEnabled = false;
 
 const clientMessageValidator = Compile(ClientMessageSchema);
 const numberedMessageValidator = Compile(NumberedMessageSchema);
@@ -81,8 +77,8 @@ const numberedMessageValidator = Compile(NumberedMessageSchema);
 function getState(): State {
   return {
     settings: getSettings(),
-    rvlEnabled,
-    hueBridge: getHueBridge(),
+    rvlEnabled: getRvlState(),
+    hueBridge: getHueState(),
     zones: getZones(),
     scenes: getScenes(),
     lights: getLights(),
@@ -139,10 +135,10 @@ function applyRequest(
       setTheme(request.theme);
       break;
     case 'reconcileRvlLights':
-      reconcileRvlLights(request);
+      commitRvlLights(request);
       break;
     case 'reconcileHueLights':
-      reconcileHueLights(request);
+      commitHueLights(request);
       break;
     case 'deleteLight':
       deleteLight(request.id);
@@ -289,13 +285,12 @@ export async function startServer({
   // read stops the start with SQLite's words. A throw on a page's connect
   // only drops its socket, silently
   getState();
-  const hueBridge = readHueBridgeFile();
-  if (hueBridge !== undefined) {
-    // A listing changes no light, so the pages are sent the state alone
-    watchHueBridge(hueBridge, () => {
+  // A listing changes no light, so the pages are sent the state alone
+  startHue({
+    onChange: () => {
       broadcastState(getState());
-    });
-  }
+    },
+  });
   const server = Fastify({ logger: false });
   await (dev ? serveDevClient(server) : serveBuiltClient(server));
   await server.register(fastifyWebsocket);
@@ -309,15 +304,7 @@ export async function startServer({
       clients.delete(socket);
     });
   });
-  if (networkInterface !== undefined) {
-    rvlEnabled = true;
-    startFleetAndSetup({
-      server,
-      networkInterface,
-      onFleetError,
-      onBoardsChange: storeFleetBoards,
-    });
-  }
+  startRvl({ server, networkInterface, onFleetError });
   refreshLights(getState());
   await server.listen({ port, host: '0.0.0.0' });
   return server;

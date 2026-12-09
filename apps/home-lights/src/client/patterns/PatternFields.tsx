@@ -4,7 +4,7 @@ import { RATE_RANGE } from 'rvl-node/constants';
 import {
   DISTANCE_PERIOD_RANGE,
   DISTANCE_PERIOD_STEP,
-} from '../common/patterns.ts';
+} from '../../common/patterns.ts';
 import { type PatternFields as Fields } from './patternTypes.ts';
 
 type Props = {

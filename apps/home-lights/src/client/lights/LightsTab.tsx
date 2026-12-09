@@ -3,12 +3,12 @@ import { useDisclosure } from '@mantine/hooks';
 import { IconPencil, IconTrash } from '@tabler/icons-react';
 import { useState } from 'react';
 
-import { type Light, type Zone } from '../common/messages.ts';
-import { formatLightName } from '../common/stagedLights.ts';
-import { askToDelete } from './askToDelete.tsx';
-import { deleteLight } from './connection.ts';
+import { type Light, type Zone } from '../../common/messages.ts';
+import { formatLightName } from '../../common/stagedLights.ts';
+import { deleteLight } from '../connection.ts';
+import { askToDelete } from '../shared/askToDelete.tsx';
+import { LightName } from '../shared/LightName.tsx';
 import { LightDrawer } from './LightDrawer.tsx';
-import { LightName } from './LightName.tsx';
 
 type ItemProps = {
   light: Light;

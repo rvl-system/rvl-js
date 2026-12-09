@@ -8,11 +8,11 @@ import {
   NameField,
 } from 'rvl-components';
 
-import { canKindUsePatternType } from '../common/lightKinds.ts';
-import { type Light, type Scene } from '../common/messages.ts';
-import { type Pattern } from '../common/patterns.ts';
-import { createScene, updateScene } from './connection.ts';
-import { LightName } from './LightName.tsx';
+import { canKindUsePatternType } from '../../common/lightKinds.ts';
+import { type Light, type Scene } from '../../common/messages.ts';
+import { type Pattern } from '../../common/patterns.ts';
+import { createScene, updateScene } from '../connection.ts';
+import { LightName } from '../shared/LightName.tsx';
 
 type FormProps = {
   zoneId: number;

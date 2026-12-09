@@ -4,12 +4,12 @@ import { join } from 'node:path';
 import { Type } from 'typebox';
 import { Compile } from 'typebox/compile';
 
-import { APP_FOLDER } from './database.ts';
-import { type Bridge } from './hue/index.ts';
+import { APP_FOLDER } from '../../database.ts';
+import { type Bridge } from './bridge/index.ts';
 
 // Made by hand and never written by the app, so a fresh database keeps the
 // bridge, and an address that changes is edited here
-const HUE_BRIDGE_FILE = join(APP_FOLDER, 'hue-bridge.json');
+const BRIDGE_FILE = join(APP_FOLDER, 'hue-bridge.json');
 
 // Closed, so a misspelled name is refused and not ignored
 const HueBridgeFileSchema = Type.Object(
@@ -25,25 +25,25 @@ const fileValidator = Compile(HueBridgeFileSchema);
 
 // Read once, at start. No file means Philips Hue is off. A file that is there
 // and doesn't fit throws, which stops the start. The key is never logged
-export function readHueBridgeFile(): Bridge | undefined {
-  if (!existsSync(HUE_BRIDGE_FILE)) {
+export function readBridgeFile(): Bridge | undefined {
+  if (!existsSync(BRIDGE_FILE)) {
     console.log(
-      `No Philips Hue bridge file at ${HUE_BRIDGE_FILE}, so Philips Hue is off`
+      `No Philips Hue bridge file at ${BRIDGE_FILE}, so Philips Hue is off`
     );
     return undefined;
   }
-  console.log(`Reading the Philips Hue bridge from ${HUE_BRIDGE_FILE}`);
+  console.log(`Reading the Philips Hue bridge from ${BRIDGE_FILE}`);
   let parsed: unknown;
   // The parser's message quotes the text around a bad token, which can be the
   // key, so neither it nor the error is passed on
   try {
-    parsed = JSON.parse(readFileSync(HUE_BRIDGE_FILE, 'utf8'));
+    parsed = JSON.parse(readFileSync(BRIDGE_FILE, 'utf8'));
   } catch {
-    throw new Error(`${HUE_BRIDGE_FILE} is not valid JSON`);
+    throw new Error(`${BRIDGE_FILE} is not valid JSON`);
   }
   if (!fileValidator.Check(parsed)) {
     throw new Error(
-      `${HUE_BRIDGE_FILE} must hold "address", "bridgeId" and "applicationKey", each a string, and nothing else`
+      `${BRIDGE_FILE} must hold "address", "bridgeId" and "applicationKey", each a string, and nothing else`
     );
   }
   const { address, bridgeId, applicationKey } = parsed;

@@ -1,9 +1,9 @@
 import { ActionIcon, Button, Group, NavLink, Stack, Text } from '@mantine/core';
 import { IconPencil, IconTrash } from '@tabler/icons-react';
 
-import { type Scene } from '../common/messages.ts';
-import { askToDelete } from './askToDelete.tsx';
-import { deleteScene } from './connection.ts';
+import { type Scene } from '../../common/messages.ts';
+import { deleteScene } from '../connection.ts';
+import { askToDelete } from '../shared/askToDelete.tsx';
 
 type RowProps = { scene: Scene; onEdit: (scene: Scene) => void };
 

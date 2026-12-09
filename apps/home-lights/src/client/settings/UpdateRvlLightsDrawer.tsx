@@ -1,17 +1,20 @@
 import { useFleetBoards } from 'rvl-setup/client';
 
-import { type Light } from '../common/messages.ts';
+import { type Light } from '../../common/messages.ts';
 import {
   describeSharedChannel,
   listSharedChannels,
   toRvlStaging,
-} from '../common/rvlLights.ts';
-import { reconcileRvlLights } from './connection.ts';
-import { type StagingKind, UpdateLightsDrawer } from './UpdateLightsDrawer.tsx';
+} from '../../common/rvlLights.ts';
+import { reconcileRvlLights } from '../connection.ts';
+import {
+  UpdateLightsDrawer,
+  type VendorStaging,
+} from './UpdateLightsDrawer.tsx';
 
 // A commit leaves every listed light in line, so a shared channel is the one
 // problem its result can have
-const RVL_STAGING: StagingKind<number> = {
+const RVL_STAGING: VendorStaging<number> = {
   describeAddress: (channel) => `Channel ${channel}`,
   describeAddressChange: (from, to) => `Channel ${from} to ${to}`,
   listProblems: (result, boards) =>
@@ -47,7 +50,7 @@ export function UpdateRvlLightsDrawer({
       waitingText="Waiting for the fleet"
       lights={staging.lights}
       devices={boards === undefined ? undefined : staging.devices}
-      kind={RVL_STAGING}
+      vendor={RVL_STAGING}
     />
   );
 }

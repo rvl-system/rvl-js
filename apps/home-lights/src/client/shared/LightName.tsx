@@ -1,6 +1,6 @@
 import { Text } from '@mantine/core';
 
-import { formatLightName } from '../common/stagedLights.ts';
+import { formatLightName } from '../../common/stagedLights.ts';
 
 export function LightName({ name }: { name: string }) {
   const unnamed = name === '';

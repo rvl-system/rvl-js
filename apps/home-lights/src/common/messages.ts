@@ -22,7 +22,7 @@ export type LightPattern = Type.Static<typeof LightPatternSchema>;
 const ClientRequestSchema = Type.Union([
   Type.Object({ type: Type.Literal('setTheme'), theme: Type.Enum(THEMES) }),
   Type.Object({ type: Type.Literal('rebootServer') }),
-  // One commit of a kind's lights: the devices to add, the lights to delete,
+  // One commit of a vendor's lights: the devices to add, the lights to delete,
   // and every light whose device has another name or address brought in line
   Type.Object({
     type: Type.Literal('reconcileRvlLights'),

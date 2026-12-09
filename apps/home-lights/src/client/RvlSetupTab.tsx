@@ -1,7 +1,7 @@
 import { Container, Stack, Text } from '@mantine/core';
 import { FleetStatus, SetupPanel } from 'rvl-setup/client';
 
-export function SetupTab({ rvlEnabled }: { rvlEnabled: boolean }) {
+export function RvlSetupTab({ rvlEnabled }: { rvlEnabled: boolean }) {
   return (
     <Container size="lg">
       {rvlEnabled ? (

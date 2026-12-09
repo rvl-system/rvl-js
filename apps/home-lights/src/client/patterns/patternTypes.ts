@@ -1,6 +1,6 @@
 import { type Color } from 'rvl-color';
 
-import { type PatternDraft, type PatternType } from '../common/patterns.ts';
+import { type PatternDraft, type PatternType } from '../../common/patterns.ts';
 
 // A pattern's type and that type's fields, without its name
 export type PatternFields = PatternDraft extends infer Draft

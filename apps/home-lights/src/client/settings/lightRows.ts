@@ -4,17 +4,17 @@ import {
   isInLine,
   type Picks,
   type StagedLight,
-} from '../common/stagedLights.ts';
+} from '../../common/stagedLights.ts';
 
 // A row of an "Update Lights" drawer. The name and address are the light's as
 // stored, or the device's when it hasn't been added
 export type LightRow<Address> = Device<Address> &
   (
-    | { kind: 'matching' }
+    | { state: 'matching' }
     // The device has what the commit will store
-    | { kind: 'changing'; device: Device<Address> }
-    | { kind: 'missing'; lightId: number }
-    | { kind: 'unadded' }
+    | { state: 'changing'; device: Device<Address> }
+    | { state: 'missing'; lightId: number }
+    | { state: 'unadded' }
   );
 
 // By name, with the unnamed ones last
@@ -38,11 +38,11 @@ function buildLightRow<Address>(
   const { hardwareId, name, address } = light;
   const device = findDevice(devices, hardwareId);
   if (device === undefined) {
-    return { hardwareId, name, address, kind: 'missing', lightId: light.id };
+    return { hardwareId, name, address, state: 'missing', lightId: light.id };
   }
   return isInLine(light, device)
-    ? { hardwareId, name, address, kind: 'matching' }
-    : { hardwareId, name, address, kind: 'changing', device };
+    ? { hardwareId, name, address, state: 'matching' }
+    : { hardwareId, name, address, state: 'changing', device };
 }
 
 export function listRows<Address>(
@@ -58,7 +58,7 @@ export function listRows<Address>(
       hardwareId,
       name,
       address,
-      kind: 'unadded',
+      state: 'unadded',
     }));
   return [
     ...lights.map((light) => buildLightRow(light, devices)),
@@ -73,10 +73,10 @@ export function keepOfferedPicks<Address>(
   rows: LightRow<Address>[]
 ): Picks {
   const addHardwareIds = picks.addHardwareIds.filter((hardwareId) =>
-    rows.some((row) => row.kind === 'unadded' && row.hardwareId === hardwareId)
+    rows.some((row) => row.state === 'unadded' && row.hardwareId === hardwareId)
   );
   const deleteLightIds = picks.deleteLightIds.filter((lightId) =>
-    rows.some((row) => row.kind === 'missing' && row.lightId === lightId)
+    rows.some((row) => row.state === 'missing' && row.lightId === lightId)
   );
   return addHardwareIds.length === picks.addHardwareIds.length &&
     deleteLightIds.length === picks.deleteLightIds.length

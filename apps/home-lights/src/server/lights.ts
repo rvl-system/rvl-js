@@ -1,23 +1,31 @@
 import { type SQLOutputValue } from 'node:sqlite';
 
 import { type Light } from '../common/messages.ts';
-import {
-  describeSharedChannel,
-  type FleetBoard,
-  hasRvlProblem,
-  listSharedChannels,
-  toRvlStaging,
-} from '../common/rvlLights.ts';
-import { type Picks, planCommit } from '../common/stagedLights.ts';
+import { type Pattern } from '../common/patterns.ts';
 import { getDatabase, refuseMissingKey, runInTransaction } from './database.ts';
 
-// The boards Setup last handed over, kept through a leave of the fleet.
-// Undefined until its first listing, and for good on a run with RVL off
-let boards: FleetBoard[] | undefined;
+// A light with the pattern it is to show, or none when it is to be off, as
+// the refresh hands each vendor its own lights
+export type LitLight<Kind extends Light> = {
+  light: Kind;
+  pattern: Pattern | undefined;
+};
 
-export function storeFleetBoards(latest: FleetBoard[]): void {
-  boards = latest;
-}
+// The column a kind's address is stored in
+const ADDRESS_COLUMNS = {
+  rvl: 'channel',
+  hue: 'bridge_light_id',
+} as const satisfies Record<Light['kind'], string>;
+
+type AddressOfKind =
+  { kind: 'rvl'; address: number } | { kind: 'hue'; address: string };
+
+// What a vendor hands over once it has worked out its commit
+type LightsCommit = {
+  deleted: { id: number }[];
+  updated: (AddressOfKind & { id: number; name: string })[];
+  added: (AddressOfKind & { hardwareId: string; name: string })[];
+};
 
 function readLight(row: Record<string, SQLOutputValue>): Light {
   const { id, kind, hardwareId, channel, bridgeLightId, name, zoneId } = row;
@@ -60,52 +68,44 @@ export function setLightZone(id: number, zoneId: number | null): void {
   }
 }
 
-// Throws to refuse a commit, in words for the page. The lights' channels and
-// names are read from the boards here, never from the request
-export function reconcileRvlLights(picks: Picks): void {
-  if (boards === undefined) {
-    throw new Error('The boards have not been listed yet');
-  }
-  const { lights, devices } = toRvlStaging(getLights(), boards);
-  const isKnown = (hardwareId: string) =>
-    devices.some((board) => board.hardwareId === hardwareId) ||
-    lights.some((light) => light.hardwareId === hardwareId);
-  if (!picks.addHardwareIds.every(isKnown)) {
-    throw new Error('A board to add is no longer listed');
-  }
-  const commit = planCommit(lights, devices, picks);
-  if (hasRvlProblem(commit.result, devices)) {
-    const shared = listSharedChannels(commit.result, devices);
-    throw new Error(
-      ['Not saved', ...shared.map(describeSharedChannel)].join('. ')
-    );
-  }
+// Every vendor's commit, written in one order, since SQLite checks a unique
+// address row by row: the deletes, then each updated strip parked on the
+// negative of its row ID, then each update, then the adds. So a strip can't
+// move onto a channel another still holds, nor a light be added on a deleted
+// one's address. Only a channel is parked, since two lights can swap one, and
+// a bridge light's row refuses a channel
+export function saveLightsCommit({
+  deleted,
+  updated,
+  added,
+}: LightsCommit): void {
   const database = getDatabase();
-  // In this order, since SQLite checks a unique channel row by row: a light
-  // can't move onto a channel that another still holds, nor a board be added
-  // on a deleted light's
   runInTransaction(database, () => {
     const deleteOne = database.prepare('DELETE FROM lights WHERE id = ?');
-    for (const light of commit.deleted) {
-      deleteOne.run(light.id);
+    for (const { id } of deleted) {
+      deleteOne.run(id);
     }
     const park = database.prepare(
       'UPDATE lights SET channel = -id WHERE id = ?'
     );
-    for (const light of commit.updated) {
-      park.run(light.id);
+    for (const light of updated) {
+      if (light.kind === 'rvl') {
+        park.run(light.id);
+      }
     }
-    const update = database.prepare(
-      'UPDATE lights SET channel = ?, name = ? WHERE id = ?'
-    );
-    for (const light of commit.updated) {
-      update.run(light.address, light.name, light.id);
+    for (const { kind, address, name, id } of updated) {
+      database
+        .prepare(
+          `UPDATE lights SET ${ADDRESS_COLUMNS[kind]} = ?, name = ? WHERE id = ?`
+        )
+        .run(address, name, id);
     }
-    const add = database.prepare(
-      "INSERT INTO lights (kind, hardware_id, channel, name) VALUES ('rvl', ?, ?, ?)"
-    );
-    for (const light of commit.added) {
-      add.run(light.hardwareId, light.address, light.name);
+    for (const { kind, hardwareId, address, name } of added) {
+      database
+        .prepare(
+          `INSERT INTO lights (kind, hardware_id, ${ADDRESS_COLUMNS[kind]}, name) VALUES (?, ?, ?, ?)`
+        )
+        .run(kind, hardwareId, address, name);
     }
   });
 }

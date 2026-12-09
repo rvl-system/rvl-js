@@ -25,21 +25,29 @@ export function selectRvlLights(lights: Light[]): RvlLight[] {
   return lights.filter((light): light is RvlLight => light.kind === 'rvl');
 }
 
-// The stored RVL lights and the listed boards, as the staging rules read them
+type RvlKind = RvlLight['kind'];
+
+// The stored RVL lights and the listed boards, as the staging rules read them,
+// each with its kind for whoever writes the commit
 export function toRvlStaging(
   lights: Light[],
   boards: FleetBoard[]
-): { lights: StagedLight<number>[]; devices: Device<number>[] } {
+): {
+  lights: (StagedLight<number> & { kind: RvlKind })[];
+  devices: (Device<number> & { kind: RvlKind })[];
+} {
   return {
     lights: selectRvlLights(lights).map(
-      ({ id, hardwareId, name, channel }) => ({
+      ({ id, kind, hardwareId, name, channel }) => ({
         id,
+        kind,
         hardwareId,
         name,
         address: channel,
       })
     ),
     devices: boards.map(({ hardwareId, nickname, channel }) => ({
+      kind: 'rvl',
       hardwareId,
       name: nickname,
       address: channel,

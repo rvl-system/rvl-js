@@ -12,21 +12,29 @@ export function selectHueLights(lights: Light[]): HueLight[] {
   return lights.filter((light): light is HueLight => light.kind === 'hue');
 }
 
-// The stored bulbs and the listed ones, as the staging rules read them
+type HueKind = HueLight['kind'];
+
+// The stored bulbs and the listed ones, as the staging rules read them, each
+// with its kind for whoever writes the commit
 export function toHueStaging(
   lights: Light[],
   bulbs: HueBulb[]
-): { lights: StagedLight<string>[]; devices: Device<string>[] } {
+): {
+  lights: (StagedLight<string> & { kind: HueKind })[];
+  devices: (Device<string> & { kind: HueKind })[];
+} {
   return {
     lights: selectHueLights(lights).map(
-      ({ id, hardwareId, name, bridgeLightId }) => ({
+      ({ id, kind, hardwareId, name, bridgeLightId }) => ({
         id,
+        kind,
         hardwareId,
         name,
         address: bridgeLightId,
       })
     ),
     devices: bulbs.map(({ hardwareId, name, lightId }) => ({
+      kind: 'hue',
       hardwareId,
       name,
       address: lightId,

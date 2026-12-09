@@ -1,6 +1,5 @@
 import { notifications } from '@mantine/notifications';
 import { getDefaultStore } from 'jotai';
-import { connectToSetup } from 'rvl-setup/client';
 
 import {
   type ClientRequest,
@@ -11,6 +10,7 @@ import {
 } from '../common/messages.ts';
 import { type PatternDraft } from '../common/patterns.ts';
 import { type Picks } from '../common/stagedLights.ts';
+import { connectToRvlSetupOnce } from './rvlConnection.ts';
 import { connectedAtom, stateAtom } from './state.ts';
 
 const RETRY_DELAY = 250;
@@ -25,7 +25,6 @@ const store = getDefaultStore();
 const pending = new Map<number, Settlers>();
 let socket: WebSocket | undefined;
 let nextRequestId = 1;
-let setupConnected = false;
 
 function settleRequest(
   message: Extract<ServerMessage, { type: 'result' }>
@@ -49,20 +48,11 @@ function failPending(): void {
   pending.clear();
 }
 
-// Once in the page's life: a state arrives after every request, and each
-// call to Setup's connect opens another socket that retries by itself
-function connectToSetupOnce(): void {
-  if (!setupConnected) {
-    setupConnected = true;
-    connectToSetup();
-  }
-}
-
 function applyMessage(message: ServerMessage): void {
   if (message.type === 'state') {
     store.set(stateAtom, message.state);
     if (message.state.rvlEnabled) {
-      connectToSetupOnce();
+      connectToRvlSetupOnce();
     }
   } else {
     settleRequest(message);

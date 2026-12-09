@@ -1,12 +1,15 @@
-import { HUE_BRIDGE_FILE, toHueStaging } from '../common/hueLights.ts';
-import { type HueBridge, type Light } from '../common/messages.ts';
-import { reconcileHueLights } from './connection.ts';
-import { type StagingKind, UpdateLightsDrawer } from './UpdateLightsDrawer.tsx';
+import { HUE_BRIDGE_FILE, toHueStaging } from '../../common/hueLights.ts';
+import { type HueBridge, type Light } from '../../common/messages.ts';
+import { reconcileHueLights } from '../connection.ts';
+import {
+  UpdateLightsDrawer,
+  type VendorStaging,
+} from './UpdateLightsDrawer.tsx';
 
 // A bulb's light ID means nothing to a person, so its row shows it only when
 // it changes, which a new pairing with the bridge does. Two bulbs can't claim
 // one light ID, so a commit's result has no problem
-const HUE_STAGING: StagingKind<string> = {
+const HUE_STAGING: VendorStaging<string> = {
   describeAddress: () => undefined,
   describeAddressChange: () => 'Paired again',
   listProblems: () => [],
@@ -41,7 +44,7 @@ export function UpdateHueLightsDrawer({
       waitingText="Waiting for the bridge"
       lights={staging.lights}
       devices={bulbs === null ? undefined : staging.devices}
-      kind={HUE_STAGING}
+      vendor={HUE_STAGING}
     />
   );
 }

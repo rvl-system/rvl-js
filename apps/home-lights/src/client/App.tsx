@@ -22,13 +22,14 @@ import { useAtomValue } from 'jotai';
 import { useEffect } from 'react';
 
 import { type Theme } from '../common/messages.ts';
-import { HueBanners, RvlBanners } from './LightBanners.tsx';
-import { LightsTab } from './LightsTab.tsx';
-import { PatternsTab } from './PatternsTab.tsx';
-import { SettingsTab } from './SettingsTab.tsx';
-import { SetupTab } from './SetupTab.tsx';
+import { HueBanners } from './HueBanners.tsx';
+import { LightsTab } from './lights/LightsTab.tsx';
+import { PatternsTab } from './patterns/PatternsTab.tsx';
+import { RvlBanners } from './RvlBanners.tsx';
+import { RvlSetupTab } from './RvlSetupTab.tsx';
+import { SettingsTab } from './settings/SettingsTab.tsx';
 import { connectedAtom, stateAtom } from './state.ts';
-import { ZonesTab } from './ZonesTab.tsx';
+import { ZonesTab } from './zones/ZonesTab.tsx';
 
 const CONNECTING = 'Connecting to server...';
 
@@ -151,7 +152,7 @@ export function App() {
               <SettingsTab state={state} />
             </Tabs.Panel>
             <Tabs.Panel value="setup">
-              <SetupTab rvlEnabled={state.rvlEnabled} />
+              <RvlSetupTab rvlEnabled={state.rvlEnabled} />
             </Tabs.Panel>
           </Box>
         </AppShell.Main>

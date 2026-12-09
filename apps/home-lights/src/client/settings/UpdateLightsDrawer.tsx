@@ -19,13 +19,13 @@ import {
   type Picks,
   planCommit,
   type StagedLight,
-} from '../common/stagedLights.ts';
-import { askToDelete } from './askToDelete.tsx';
-import { LightName } from './LightName.tsx';
+} from '../../common/stagedLights.ts';
+import { askToDelete } from '../shared/askToDelete.tsx';
+import { LightName } from '../shared/LightName.tsx';
 import { keepOfferedPicks, type LightRow, listRows } from './lightRows.ts';
 
-// What a kind of light tells the drawer about itself
-export type StagingKind<Address> = {
+// What a vendor tells the drawer about its staging
+export type VendorStaging<Address> = {
   // A row's detail for an address that stays, if it has one to show
   describeAddress: (address: Address) => string | undefined;
   // A row's detail for an address the commit changes
@@ -48,11 +48,11 @@ function toggle<Value>(values: Value[], value: Value): Value[] {
     : [...values, value];
 }
 
-function describeCommit<Address>({
+function describeCommit({
   added,
   deleted,
   updated,
-}: Commit<Address>): string {
+}: Commit<unknown, unknown>): string {
   const counts: [string, number][] = [
     ['add', added.length],
     ['delete', deleted.length],
@@ -70,14 +70,14 @@ function describeCommit<Address>({
 // What the row's light has stored, and what the commit will change it to
 function listRowDetails<Address>(
   row: LightRow<Address>,
-  kind: StagingKind<Address>
+  vendor: VendorStaging<Address>
 ): string[] {
   const addressDetail =
-    row.kind === 'changing' && row.device.address !== row.address
-      ? kind.describeAddressChange(row.address, row.device.address)
-      : kind.describeAddress(row.address);
+    row.state === 'changing' && row.device.address !== row.address
+      ? vendor.describeAddressChange(row.address, row.device.address)
+      : vendor.describeAddress(row.address);
   const nameDetail =
-    row.kind === 'changing' && row.device.name !== row.name
+    row.state === 'changing' && row.device.name !== row.name
       ? `${formatLightName(row.name)} to ${formatLightName(row.device.name)}`
       : undefined;
   return [addressDetail, nameDetail].filter((detail) => detail !== undefined);
@@ -90,7 +90,7 @@ type RowProps<Address> = {
 };
 
 function RowAction<Address>({ row, picks, onPick }: RowProps<Address>) {
-  switch (row.kind) {
+  switch (row.state) {
     case 'matching':
       return (
         <IconCheck
@@ -142,13 +142,13 @@ function Row<Address>({
   row,
   picks,
   onPick,
-  kind,
-}: RowProps<Address> & { kind: StagingKind<Address> }) {
+  vendor,
+}: RowProps<Address> & { vendor: VendorStaging<Address> }) {
   return (
     <Group justify="space-between" wrap="nowrap">
       <Box miw={0}>
         <LightName name={row.name} />
-        {listRowDetails(row, kind).map((detail) => (
+        {listRowDetails(row, vendor).map((detail) => (
           <Text key={detail} size="sm" c="dimmed">
             {detail}
           </Text>
@@ -162,7 +162,7 @@ function Row<Address>({
 type FormProps<Address> = {
   lights: StagedLight<Address>[];
   devices: Device<Address>[];
-  kind: StagingKind<Address>;
+  vendor: VendorStaging<Address>;
   onSaved: () => void;
 };
 
@@ -171,7 +171,7 @@ type FormProps<Address> = {
 function LightsForm<Address>({
   lights,
   devices,
-  kind,
+  vendor,
   onSaved,
 }: FormProps<Address>) {
   const [picks, setPicks] = useState(NO_PICKS);
@@ -184,11 +184,11 @@ function LightsForm<Address>({
   const commit = planCommit(lights, devices, offered);
   const changes =
     commit.added.length + commit.deleted.length + commit.updated.length;
-  const problems = kind.listProblems(commit.result, devices);
+  const problems = vendor.listProblems(commit.result, devices);
 
   async function save(): Promise<void> {
     setSaving(true);
-    const saved = await kind.commit(offered);
+    const saved = await vendor.commit(offered);
     setSaving(false);
     if (saved) {
       onSaved();
@@ -210,7 +210,7 @@ function LightsForm<Address>({
   }
 
   if (rows.length === 0) {
-    return <Text c="dimmed">{kind.noneFound}</Text>;
+    return <Text c="dimmed">{vendor.noneFound}</Text>;
   }
   return (
     <>
@@ -221,7 +221,7 @@ function LightsForm<Address>({
             row={row}
             picks={offered}
             onPick={setPicks}
-            kind={kind}
+            vendor={vendor}
           />
         ))}
       </Stack>
@@ -256,10 +256,10 @@ type Props<Address> = {
   lights: StagedLight<Address>[];
   // Undefined until the first listing
   devices: Device<Address>[] | undefined;
-  kind: StagingKind<Address>;
+  vendor: VendorStaging<Address>;
 };
 
-// A kind's lights against its devices, with adds and deletes staged and saved
+// A vendor's lights against its devices, with adds and deletes staged and saved
 // by one commit
 export function UpdateLightsDrawer<Address>({
   opened,
@@ -268,7 +268,7 @@ export function UpdateLightsDrawer<Address>({
   waitingText,
   lights,
   devices,
-  kind,
+  vendor,
 }: Props<Address>) {
   function renderBody() {
     if (offText !== undefined) {
@@ -286,7 +286,7 @@ export function UpdateLightsDrawer<Address>({
       <LightsForm
         lights={lights}
         devices={devices}
-        kind={kind}
+        vendor={vendor}
         onSaved={onClose}
       />
     );
