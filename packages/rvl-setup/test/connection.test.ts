@@ -197,6 +197,29 @@ test('a fleet message updates the fleet', async () => {
   expect(store.get(state.fleetAtom)).toEqual(offline);
 });
 
+test('the fleet boards are nothing until the fleet can be seen and listed', async () => {
+  const { state, store, socket } = await loadClient();
+  expect(store.get(state.fleetBoardsAtom)).toBeUndefined();
+  socket().open();
+  socket().receive({
+    ...HELLO,
+    fleet: { ...ONLINE, listed: false },
+    boards: [],
+  });
+  expect(store.get(state.fleetBoardsAtom)).toBeUndefined();
+  socket().receive({ type: 'boards', boards: [board(2), board(3)] });
+  socket().receive({ type: 'fleet', fleet: ONLINE });
+  expect(store.get(state.fleetBoardsAtom)).toEqual([board(2), board(3)]);
+  socket().receive({
+    type: 'fleet',
+    fleet: { interface: 'en0', listed: true, connected: false },
+  });
+  expect(store.get(state.fleetBoardsAtom)).toBeUndefined();
+  socket().receive({ type: 'fleet', fleet: ONLINE });
+  socket().close();
+  expect(store.get(state.fleetBoardsAtom)).toBeUndefined();
+});
+
 test('identify sends a numbered request and settles on its result', async () => {
   const { connection, socket } = await loadClient();
   socket().open();

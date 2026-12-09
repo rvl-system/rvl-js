@@ -66,6 +66,19 @@ test('joining the fleet tells every client and lists the boards at once', async 
   });
 });
 
+test('the first listing sends the boards, then the fleet as listed', async () => {
+  const client = await fleet.connect();
+  await client.next();
+  await fleet.join(4);
+  expect(await client.next()).toEqual({ type: 'fleet', fleet: ONLINE });
+  await fleet.answer(fleet.calls('getNodes')[0], [board(2)]);
+  expect(await client.next()).toEqual({
+    type: 'boards',
+    boards: [answering(board(2))],
+  });
+  expect(await client.next()).toEqual({ type: 'fleet', fleet: LISTED });
+});
+
 test('a client connecting after the join gets the roster in hello', async () => {
   await connectListed();
   const second = await fleet.connect();
@@ -257,6 +270,41 @@ test.each(CONFIGURES)(
     });
   }
 );
+
+test('a nickname another board has is refused, and rvl-node is not asked', async () => {
+  const client = await fleet.connect();
+  await client.next();
+  await fleet.join(4);
+  await client.next();
+  await fleet.answer(fleet.calls('getNodes')[0], [
+    board(2),
+    board(3, { nickname: 'left bar' }),
+  ]);
+  await client.next();
+  await client.next();
+  client.send(configureWith('nickname', 'left bar'));
+  expect(await client.next()).toEqual({
+    type: 'result',
+    requestId: 1,
+    error: 'Another board is already named "left bar"',
+  });
+  expect(fleet.calls('configureNode')).toHaveLength(0);
+});
+
+test('an empty nickname is allowed while another board has none too', async () => {
+  const client = await connectListed();
+  client.send(configureWith('nickname', ''));
+  await fleet.flush();
+  const [call] = fleet.calls('configureNode');
+  expect(call.args).toEqual([2, 'nickname', '']);
+  await fleet.answer(call, board(2));
+  expect(await client.next()).toMatchObject({ type: 'boards' });
+  expect(await client.next()).toEqual({
+    type: 'result',
+    requestId: 1,
+    board: answering(board(2)),
+  });
+});
 
 const UNREADABLE: [string, string][] = [
   ['text that is not JSON', 'not json'],

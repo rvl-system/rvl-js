@@ -1,74 +1,20 @@
 import fastifyWebsocket from '@fastify/websocket';
 import Fastify, { type FastifyInstance } from 'fastify';
 import type { NodeStatus } from 'rvl-node';
+import type * as RvlNodeMock from 'rvl-node/testMock';
 import { vi } from 'vitest';
 
 import type { Board, ServerMessage } from '../src/common/messages.ts';
 
-type Listener = (...args: unknown[]) => void;
+type RvlNodeMockModule = typeof RvlNodeMock;
+
+type MockCall = RvlNodeMock.MockCall;
 
 type Fixtures = {
   warn: ReturnType<typeof quietConsoleWarn>;
   onFleetError: ReturnType<typeof vi.fn<(error: Error) => void>>;
   onBoardsChange: ReturnType<typeof vi.fn<(boards: Board[]) => void>>;
 };
-
-type Call = {
-  name: 'getNodes' | 'configureNode' | 'identifyNode';
-  args: unknown[];
-  resolve: (value: unknown) => void;
-  reject: (error: Error) => void;
-};
-
-// The rvl-node fake's state, hoisted so the mock factory can reach it:
-// the listeners the server registers, what the fleet looks like, and every
-// request made of rvl-node with the settlers of the promise it returned
-const fake = vi.hoisted(() => {
-  const state = {
-    listeners: new Map<string, Listener[]>(),
-    deviceId: undefined as number | undefined,
-    connected: false,
-    networkInterface: '',
-    calls: [] as Call[],
-    reset(): void {
-      state.listeners.clear();
-      state.deviceId = undefined;
-      state.connected = false;
-      state.networkInterface = '';
-      state.calls.length = 0;
-    },
-    emit(event: string, ...args: unknown[]): void {
-      for (const listener of state.listeners.get(event) ?? []) {
-        listener(...args);
-      }
-    },
-    record(name: Call['name'], args: unknown[]): Promise<unknown> {
-      return new Promise((resolve, reject) => {
-        state.calls.push({ name, args, resolve, reject });
-      });
-    },
-  };
-  return state;
-});
-
-vi.mock('rvl-node', () => ({
-  init: (options: { networkInterface: string }): void => {
-    fake.networkInterface = options.networkInterface;
-  },
-  on: (event: string, listener: Listener): void => {
-    const listeners = fake.listeners.get(event) ?? [];
-    listeners.push(listener);
-    fake.listeners.set(event, listeners);
-  },
-  isConnected: (): boolean => fake.connected,
-  getDeviceId: (): number | undefined => fake.deviceId,
-  getNetworkInterface: (): string => fake.networkInterface,
-  getNodes: (): Promise<unknown> => fake.record('getNodes', []),
-  configureNode: (...args: unknown[]): Promise<unknown> =>
-    fake.record('configureNode', args),
-  identifyNode: (...args: unknown[]): Promise<unknown> =>
-    fake.record('identifyNode', args),
-}));
 
 function readFrame(data: Buffer | ArrayBuffer | Buffer[]): string {
   if (Array.isArray(data)) {
@@ -128,14 +74,15 @@ function quietConsoleWarn() {
   return vi.spyOn(console, 'warn').mockImplementation(() => undefined);
 }
 
-// A fresh rvl-node fake, with the console quiet and the module registry
-// cleared so every module's state starts over
-function resetFakeAndModules(): Fixtures {
+// The console quiet and the module registry cleared, so every module's
+// state starts over. The mock is registered again each time, since a mock
+// keeps the module its factory first gave it through a reset
+function resetModules(): Fixtures {
   vi.restoreAllMocks();
   vi.useRealTimers();
   const warn = quietConsoleWarn();
-  fake.reset();
   vi.resetModules();
+  vi.doMock('rvl-node', () => import('rvl-node/testMock'));
   return {
     warn,
     onFleetError: vi.fn<(error: Error) => void>(),
@@ -146,7 +93,8 @@ function resetFakeAndModules(): Fixtures {
 // A host over the library, as an app that includes Setup is: its own
 // Fastify instance and a callback for the boards
 export async function startTestHost() {
-  const fixtures = resetFakeAndModules();
+  const fixtures = resetModules();
+  const rvlNode = await import('rvl-node/testMock');
   const { startFleetAndSetup } = await import('../src/server/setup.ts');
   const server = Fastify({ logger: false });
   await server.register(fastifyWebsocket);
@@ -157,13 +105,14 @@ export async function startTestHost() {
     onBoardsChange: fixtures.onBoardsChange,
   });
   await server.ready();
-  return driveStartedServer(server, fixtures);
+  return driveStartedServer(server, rvlNode, fixtures);
 }
 
 // Fake timers go on only now that Fastify is up, so it started on real
 // ones; the one timer faked after that is the listing interval
 function driveStartedServer(
   server: FastifyInstance,
+  rvlNode: RvlNodeMockModule,
   { warn, onFleetError, onBoardsChange }: Fixtures
 ) {
   vi.useFakeTimers({
@@ -233,45 +182,40 @@ function driveStartedServer(
     };
   }
 
-  function calls(name: Call['name']): Call[] {
-    return fake.calls.filter((call) => call.name === name);
+  function calls(name: MockCall['name']): MockCall[] {
+    return rvlNode.listCalls(name);
   }
 
   async function answer(
-    call: Call,
+    call: MockCall,
     value: NodeStatus | NodeStatus[]
   ): Promise<void> {
     call.resolve(value);
     await flush();
   }
 
-  async function reject(call: Call, message: string): Promise<void> {
+  async function reject(call: MockCall, message: string): Promise<void> {
     call.reject(new Error(message));
     await flush();
   }
 
   async function join(deviceId: number): Promise<void> {
-    fake.deviceId = deviceId;
-    fake.connected = true;
-    fake.emit('connected');
+    rvlNode.joinFleet(deviceId);
     await flush();
   }
 
   async function leave(): Promise<void> {
-    fake.connected = false;
-    fake.deviceId = undefined;
-    fake.emit('disconnected');
+    rvlNode.leaveFleet();
     await flush();
   }
 
   async function changeDeviceId(deviceId: number): Promise<void> {
-    fake.deviceId = deviceId;
-    fake.emit('deviceIdChanged');
+    rvlNode.changeDeviceId(deviceId);
     await flush();
   }
 
   function fail(error: Error): void {
-    fake.emit('error', error);
+    rvlNode.raiseFleetError(error);
   }
 
   // Real timers back first, so the plugin's close path and the WebSocket
