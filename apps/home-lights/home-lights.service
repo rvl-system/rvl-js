@@ -1,0 +1,17 @@
+[Unit]
+Description=Home Lights
+# The start sends every Hue light its state once, which needs eth0 up
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=node /home/pi/rvl-js/apps/home-lights/src/server/bin.ts --interface wlan0 --port 80
+Restart=always
+RestartSec=5
+SyslogIdentifier=home-lights
+User=pi
+# Port 80 without root
+AmbientCapabilities=CAP_NET_BIND_SERVICE
+
+[Install]
+WantedBy=multi-user.target
