@@ -64,18 +64,21 @@ type StatusFields = {
   statusLedBrightness?: number;
   nickname?: string;
   currentLimit?: number;
+  pixelOffset?: number;
+  direction?: number;
 };
 
 // A board's status as the firmware's sendStatus writes it, addressed to the
 // node that asked. The defaults are every capability, GRB, 300 pixels, no
-// nickname, a 1500 mA limit, and a hardware ID that ends in the source
+// nickname, a 1500 mA limit, no offset, forward, and a hardware ID that ends in
+// the source
 export function buildStatus(
   source: number,
   destination: number,
   fields: StatusFields = {}
 ): Buffer {
   const {
-    capabilities = 0x7f,
+    capabilities = 0x1ff,
     channel = 0,
     brightness = 50,
     pixelCount = 300,
@@ -83,6 +86,8 @@ export function buildStatus(
     statusLedBrightness = 60,
     nickname = '',
     currentLimit = 1500,
+    pixelOffset = 0,
+    direction = 0,
   } = fields;
   const name = Buffer.alloc(16);
   name.write(nickname, 'latin1');
@@ -90,7 +95,8 @@ export function buildStatus(
     source,
     6,
     [
-      capabilities,
+      capabilities >> 8,
+      capabilities & 0xff,
       channel,
       brightness,
       pixelCount >> 8,
@@ -100,6 +106,8 @@ export function buildStatus(
       ...name,
       currentLimit >> 8,
       currentLimit & 0xff,
+      pixelOffset,
+      direction,
       0x24,
       0xdc,
       0xc3,

@@ -20,6 +20,8 @@ const ALL_CAPABILITIES = {
   statusLedBrightness: true,
   nickname: true,
   currentLimit: true,
+  pixelOffset: true,
+  direction: true,
 };
 
 // A sender with ID 20, synced, so the boards take it as a source
@@ -43,6 +45,8 @@ test('the requests are written as a board reads them', async () => {
   void configureNode(MINI, 'statusLedBrightness', 30);
   void configureNode(MINI, 'nickname', 'Mini 1');
   void configureNode(MINI, 'currentLimit', 3000);
+  void configureNode(MINI, 'pixelOffset', 54);
+  void configureNode(MINI, 'direction', 'reverse');
   const packets = node.sent();
   expect(packets.every((packet) => packet.port === RVLI_PORT)).toBe(true);
   expect(packets.map((packet) => [...packet.bytes])).toEqual([
@@ -76,6 +80,8 @@ test('the requests are written as a board reads them', async () => {
       0,
     ],
     [...HEADER, 4, MINI, 6, 0x0b, 0xb8],
+    [...HEADER, 4, MINI, 7, 54],
+    [...HEADER, 4, MINI, 8, 1],
   ]);
 });
 
@@ -84,20 +90,28 @@ test('a listing asks twice and merges the replies by device ID', async () => {
   const listing = node.configuration.getNodes();
   expect(node.sent()).toHaveLength(1);
   node.deliver(buildStatus(3, 20, { nickname: 'Mini 1' }));
-  // Dropped: for another node, a color order the wire doesn't define, a source
-  // that can't be a board, and the wrong length: the 33 bytes of the firmware
-  // from before the hardware ID, and a byte long
+  // Dropped: for another node, a color order and a direction the wire doesn't
+  // define, a source that can't be a board, and the wrong length: the 39 bytes
+  // of the firmware from before the pixel offset, and a byte long
   node.deliver(buildStatus(4, 99));
   node.deliver(buildStatus(6, 20, { colorOrder: 6 }));
+  node.deliver(buildStatus(6, 20, { direction: 2 }));
   node.deliver(buildStatus(240, 20));
   const status = buildStatus(5, 20);
-  node.deliver(status.subarray(0, status.length - 6));
+  node.deliver(status.subarray(0, status.length - 3));
   node.deliver(Buffer.concat([status, Buffer.from([0])]));
   await node.advance(250);
   expect(node.sent()).toHaveLength(2);
   expect(node.sent()[1].bytes).toEqual(node.sent()[0].bytes);
   // Board 2 only heard the second query, and board 3 answers both
-  node.deliver(buildStatus(2, 20, { capabilities: 0x6f, brightness: 200 }));
+  node.deliver(
+    buildStatus(2, 20, {
+      capabilities: 0x1ef,
+      brightness: 200,
+      pixelOffset: 54,
+      direction: 1,
+    })
+  );
   node.deliver(buildStatus(3, 20, { nickname: 'Mini 1' }));
   await node.advance(750);
   const nodes = await listing;
@@ -113,6 +127,8 @@ test('a listing asks twice and merges the replies by device ID', async () => {
       statusLedBrightness: 60,
       nickname: '',
       currentLimit: 1500,
+      pixelOffset: 54,
+      direction: 'reverse',
     },
     {
       deviceId: 3,
@@ -125,6 +141,8 @@ test('a listing asks twice and merges the replies by device ID', async () => {
       statusLedBrightness: 60,
       nickname: 'Mini 1',
       currentLimit: 1500,
+      pixelOffset: 0,
+      direction: 'forward',
     },
   ]);
   // A reply after the window goes nowhere
@@ -166,7 +184,7 @@ test('a property the board lacks resolves on its first status', async () => {
     'statusLedBrightness',
     90
   );
-  node.deliver(buildStatus(2, 20, { capabilities: 0x6f }));
+  node.deliver(buildStatus(2, 20, { capabilities: 0x1ef }));
   const status = await request;
   expect(status.capabilities.statusLedBrightness).toBe(false);
   expect(status.statusLedBrightness).toBe(60);
@@ -343,6 +361,13 @@ test('arguments a board would drop throw before anything is sent', async () => {
   // @ts-expect-error a JavaScript caller can pass any string
   expect(() => configureNode(MINI, 'colorOrder', 'RGBW')).toThrow(
     'colorOrder must be one of RGB, RBG, GRB, GBR, BRG, BGR, got RGBW'
+  );
+  expect(() => configureNode(MINI, 'pixelOffset', 256)).toThrow(
+    'pixelOffset must be an integer between 0 and 255, got 256'
+  );
+  // @ts-expect-error a JavaScript caller can pass any string
+  expect(() => configureNode(MINI, 'direction', 'left')).toThrow(
+    'direction must be one of forward, reverse, got left'
   );
   expect(() => configureNode(MINI, 'nickname', 'a'.repeat(17))).toThrow(
     'nickname must be up to 16 printable ASCII characters'

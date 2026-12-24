@@ -3,7 +3,7 @@
 // rvl-node's NodeStatus into Board, which keeps the two in step at compile
 // time
 
-import { COLOR_ORDERS } from 'rvl-node/constants';
+import { COLOR_ORDERS, DIRECTIONS } from 'rvl-node/constants';
 import { Type } from 'typebox';
 
 export const SOCKET_PATH = '/rvl-setup/ws';
@@ -18,6 +18,8 @@ const BoardPropertiesSchema = Type.Object({
   statusLedBrightness: Type.Integer(),
   nickname: Type.String(),
   currentLimit: Type.Integer(),
+  pixelOffset: Type.Integer(),
+  direction: Type.Enum(DIRECTIONS),
 });
 
 type BoardProperties = Type.Static<typeof BoardPropertiesSchema>;
@@ -43,6 +45,8 @@ const ConfigureMessageSchema = Type.Union([
   buildConfigureSchema('statusLedBrightness'),
   buildConfigureSchema('nickname'),
   buildConfigureSchema('currentLimit'),
+  buildConfigureSchema('pixelOffset'),
+  buildConfigureSchema('direction'),
 ]);
 
 export type ConfigureMessage = Type.Static<typeof ConfigureMessageSchema>;

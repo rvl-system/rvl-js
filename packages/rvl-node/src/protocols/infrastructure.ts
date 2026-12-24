@@ -1,6 +1,7 @@
 import type { AppendBuffer } from '../buffer.ts';
 import {
   COLOR_ORDERS,
+  DIRECTIONS,
   EVERY_DEVICE_ID,
   ID_REPLY_TYPE,
   NUM_DEVICE_IDS,
@@ -28,7 +29,7 @@ const HEADER_LENGTH = 8;
 const ID_REPLY_PACKET_LENGTH = HEADER_LENGTH + 2;
 const REFERENCE_PACKET_LENGTH = HEADER_LENGTH + 6;
 const OBSERVATION_PACKET_LENGTH = HEADER_LENGTH + 8;
-const STATUS_PACKET_LENGTH = HEADER_LENGTH + 31;
+const STATUS_PACKET_LENGTH = HEADER_LENGTH + 34;
 
 type InfrastructureMessage =
   | { type: 'idReply'; source: number; deviceId: number }
@@ -62,6 +63,8 @@ function decodeCapabilities(bits: number): NodeCapabilities {
     statusLedBrightness: has('statusLedBrightness'),
     nickname: has('nickname'),
     currentLimit: has('currentLimit'),
+    pixelOffset: has('pixelOffset'),
+    direction: has('direction'),
   };
 }
 
@@ -70,24 +73,29 @@ function formatHardwareId(bytes: Buffer): string {
 }
 
 function decodeStatus(message: Buffer, source: number): NodeStatus | undefined {
-  const orderIndex = message[13];
-  if (orderIndex >= COLOR_ORDERS.length) {
+  const orderIndex = message[14];
+  const directionIndex = message[35];
+  if (
+    orderIndex >= COLOR_ORDERS.length ||
+    directionIndex >= DIRECTIONS.length
+  ) {
     return undefined;
   }
-  const colorOrder = COLOR_ORDERS[orderIndex];
-  const nickname = message.toString('latin1', 15, 31);
+  const nickname = message.toString('latin1', 16, 32);
   const nicknameEnd = nickname.indexOf('\0');
   return {
     deviceId: source,
-    hardwareId: formatHardwareId(message.subarray(33, 39)),
-    capabilities: decodeCapabilities(message[8]),
-    channel: message[9],
-    brightness: message[10],
-    pixelCount: message.readUInt16BE(11),
-    colorOrder,
-    statusLedBrightness: message[14],
+    hardwareId: formatHardwareId(message.subarray(36, 42)),
+    capabilities: decodeCapabilities(message.readUInt16BE(8)),
+    channel: message[10],
+    brightness: message[11],
+    pixelCount: message.readUInt16BE(12),
+    colorOrder: COLOR_ORDERS[orderIndex],
+    statusLedBrightness: message[15],
     nickname: nicknameEnd < 0 ? nickname : nickname.slice(0, nicknameEnd),
-    currentLimit: message.readUInt16BE(31),
+    currentLimit: message.readUInt16BE(32),
+    pixelOffset: message[34],
+    direction: DIRECTIONS[directionIndex],
   };
 }
 

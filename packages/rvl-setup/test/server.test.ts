@@ -246,6 +246,14 @@ const CONFIGURES: { fields: ConfigureFields; applied: Partial<NodeStatus> }[] =
       fields: { property: 'currentLimit', value: 3000 },
       applied: { currentLimit: 3000 },
     },
+    {
+      fields: { property: 'pixelOffset', value: 54 },
+      applied: { pixelOffset: 54 },
+    },
+    {
+      fields: { property: 'direction', value: 'reverse' },
+      applied: { direction: 'reverse' },
+    },
   ];
 
 test.each(CONFIGURES)(
@@ -337,6 +345,7 @@ const REFUSED: [string, object][] = [
   ['an unknown property', configureWith('mode', 1)],
   ['a string channel', configureWith('channel', '1')],
   ['a color order that is not one', configureWith('colorOrder', 'XYZ')],
+  ['a direction that is not one', configureWith('direction', 'left')],
   ['a numeric nickname', configureWith('nickname', 5)],
 ];
 

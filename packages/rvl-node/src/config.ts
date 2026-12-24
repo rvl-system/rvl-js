@@ -1,6 +1,6 @@
 // A page loads this module through rvl-node/constants, so nothing here may
 // load Node's modules
-import type { ColorOrder, NodeConfiguration } from './types.ts';
+import type { ColorOrder, Direction, NodeConfiguration } from './types.ts';
 
 // These mirror src/rvl/config.hpp in rvl (github.com/rvl-system/rvl), in its
 // order
@@ -45,9 +45,9 @@ export const NUM_OBSERVATIONS_IN_SET = 3;
 export const RVLA_SIGNATURE = 'RVLA';
 export const RVLI_SIGNATURE = 'RVLI';
 
-// The properties and the color orders in wire order: a property's index is
-// its byte in a configure and its bit in a capabilities byte, as rvl's
-// Property and ColorOrder enums number them
+// The properties, the color orders and the directions in wire order, as rvl's
+// Property, ColorOrder and Direction enums number them: a property's index is
+// its byte in a configure and its bit in the capabilities
 export const PROPERTIES: readonly (keyof NodeConfiguration)[] = [
   'channel',
   'brightness',
@@ -56,6 +56,8 @@ export const PROPERTIES: readonly (keyof NodeConfiguration)[] = [
   'statusLedBrightness',
   'nickname',
   'currentLimit',
+  'pixelOffset',
+  'direction',
 ];
 export const COLOR_ORDERS: readonly ColorOrder[] = [
   'RGB',
@@ -65,6 +67,7 @@ export const COLOR_ORDERS: readonly ColorOrder[] = [
   'BRG',
   'BGR',
 ];
+export const DIRECTIONS: readonly Direction[] = ['forward', 'reverse'];
 
 // LED_MAX_PIXELS in rvl-firmware's src/config.hpp, the size of a board's
 // strip buffers, kept in step by hand. Not on the wire: it is one constant
@@ -85,4 +88,5 @@ export const PROPERTY_RANGES = {
   pixelCount: { min: 1, max: MAX_PIXEL_COUNT },
   statusLedBrightness: { min: 0, max: 255 },
   currentLimit: { min: 1, max: MAX_CURRENT_LIMIT },
+  pixelOffset: { min: 0, max: 255 },
 } as const;

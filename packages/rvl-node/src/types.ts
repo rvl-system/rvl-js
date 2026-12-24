@@ -31,6 +31,10 @@ export type SceneOptions = {
 // The order a strip reads its three bytes in
 export type ColorOrder = 'RGB' | 'RBG' | 'GRB' | 'GBR' | 'BRG' | 'BGR';
 
+// Which way the pattern runs along a strip: from its first pixel, or from its
+// last
+export type Direction = 'forward' | 'reverse';
+
 // The properties a board can be configured with over the wire
 export type NodeConfiguration = {
   channel: number; // 0 to 7
@@ -40,6 +44,8 @@ export type NodeConfiguration = {
   statusLedBrightness: number; // 0 to 255
   nickname: string; // up to 16 printable ASCII characters
   currentLimit: number; // 1 to MAX_CURRENT_LIMIT, in mA
+  pixelOffset: number; // 0 to 255, how far into the pattern the strip starts
+  direction: Direction;
 };
 
 // Which of the properties a board honors

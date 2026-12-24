@@ -76,6 +76,8 @@ function board(deviceId: number, overrides: Partial<Board> = {}): Board {
       statusLedBrightness: true,
       nickname: true,
       currentLimit: true,
+      pixelOffset: true,
+      direction: true,
     },
     channel: 0,
     brightness: 255,
@@ -84,6 +86,8 @@ function board(deviceId: number, overrides: Partial<Board> = {}): Board {
     statusLedBrightness: 60,
     nickname: '',
     currentLimit: 1500,
+    pixelOffset: 0,
+    direction: 'forward',
     answering: true,
     ...overrides,
   };

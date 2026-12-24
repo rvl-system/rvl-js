@@ -1,6 +1,7 @@
 import { AppendBuffer } from '../buffer.ts';
 import {
   COLOR_ORDERS,
+  DIRECTIONS,
   EVERY_DEVICE_ID,
   NICKNAME_LENGTH,
   NUM_DEVICE_IDS,
@@ -86,6 +87,21 @@ function expectNumber(
   return value;
 }
 
+// The value's place in wire order, which is what the wire carries
+function expectIndex(
+  property: keyof NodeConfiguration,
+  options: readonly string[],
+  value: number | string
+): number {
+  const index = options.findIndex((option) => option === value);
+  if (index < 0) {
+    throw new Error(
+      `${property} must be one of ${options.join(', ')}, got ${value}`
+    );
+  }
+  return index;
+}
+
 function appendPropertyValue(
   packet: AppendBuffer,
   property: keyof NodeConfiguration,
@@ -95,22 +111,19 @@ function appendPropertyValue(
     case 'channel':
     case 'brightness':
     case 'statusLedBrightness':
+    case 'pixelOffset':
       packet.append8(expectNumber(property, value));
       break;
     case 'pixelCount':
     case 'currentLimit':
       packet.append16(expectNumber(property, value));
       break;
-    case 'colorOrder': {
-      const index = COLOR_ORDERS.findIndex((order) => order === value);
-      if (index < 0) {
-        throw new Error(
-          `colorOrder must be one of ${COLOR_ORDERS.join(', ')}, got ${value}`
-        );
-      }
-      packet.append8(index);
+    case 'colorOrder':
+      packet.append8(expectIndex(property, COLOR_ORDERS, value));
       break;
-    }
+    case 'direction':
+      packet.append8(expectIndex(property, DIRECTIONS, value));
+      break;
     case 'nickname': {
       if (
         typeof value !== 'string' ||

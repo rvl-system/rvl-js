@@ -41,6 +41,8 @@ export function board(
       statusLedBrightness: true,
       nickname: true,
       currentLimit: true,
+      pixelOffset: true,
+      direction: true,
     },
     channel: 0,
     brightness: 255,
@@ -49,6 +51,8 @@ export function board(
     statusLedBrightness: 60,
     nickname: '',
     currentLimit: 1500,
+    pixelOffset: 0,
+    direction: 'forward',
     ...overrides,
   };
 }

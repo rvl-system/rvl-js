@@ -8,6 +8,7 @@ import {
 } from 'rvl-components';
 import {
   COLOR_ORDERS,
+  DIRECTIONS,
   NICKNAME_LENGTH,
   PROPERTY_RANGES,
 } from 'rvl-node/constants';
@@ -22,11 +23,20 @@ const CHANNELS = Array.from(
   (_, index) => PROPERTY_RANGES.channel.min + index
 );
 
+const DIRECTION_LABELS: Record<Board['direction'], string> = {
+  forward: 'Forward',
+  reverse: 'Reverse',
+};
+
 // What a row says while the board honors its property
 function describeHonored(property: Property): string | undefined {
   switch (property) {
     case 'currentLimit':
       return "The continuous rating of what feeds the strip, in mA: the USB connector or cable, or the strip's own supply. Brightness is scaled down on any frame that would draw more.";
+    case 'pixelOffset':
+      return 'How many pixels into the pattern this strip starts. A reversed strip starts at the end away from the board.';
+    case 'direction':
+      return 'Reverse when the pattern should start at the end away from the board. The pixel count must then be exact.';
     default:
       return undefined;
   }
@@ -82,6 +92,21 @@ export function BoardForm({ board }: { board: Board }) {
         value={board.pixelCount}
         save={(value) => configure({ property: 'pixelCount', value })}
         {...makeRowProps('pixelCount')}
+      />
+      <NumberField
+        label="Pixel offset"
+        range={PROPERTY_RANGES.pixelOffset}
+        value={board.pixelOffset}
+        save={(value) => configure({ property: 'pixelOffset', value })}
+        {...makeRowProps('pixelOffset')}
+      />
+      <SelectField
+        label="Direction"
+        options={DIRECTIONS}
+        value={board.direction}
+        formatOption={(direction) => DIRECTION_LABELS[direction]}
+        save={(value) => configure({ property: 'direction', value })}
+        {...makeRowProps('direction')}
       />
       <NumberField
         label="Current limit"
