@@ -70,7 +70,8 @@ function ZoneItem({
           />
         )}
         <Accordion.Control className={classes.control} flex={1} miw={0}>
-          <Text fw={600} truncate>
+          {/* Taller on a phone, inside the control so all of it can be tapped */}
+          <Text fw={600} truncate py={{ base: 'sm', sm: 0 }}>
             {zone.name}
             {currentScene !== undefined && (
               <Text span fw={400} fs="italic" c="dimmed">
@@ -160,8 +161,17 @@ export function ZonesTab({ zones, scenes, lights, patterns }: Props) {
     setOpenZoneIds((ids) => ids.filter((id) => id !== String(scene.zoneId)));
   }
 
+  // On a phone the rows have an inset of their own, so the tab drops its padding
+  // and takes back part of the shell's, which leaves xs on each side
   return (
-    <Container size="sm">
+    <Container
+      size="sm"
+      px={{ base: 0, sm: 'md' }}
+      mx={{
+        base: 'calc(var(--mantine-spacing-xs) - var(--mantine-spacing-md))',
+        sm: 'auto',
+      }}
+    >
       <Stack>
         <Group>
           {editing && (
