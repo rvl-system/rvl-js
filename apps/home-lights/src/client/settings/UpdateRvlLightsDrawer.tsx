@@ -1,24 +1,17 @@
 import { useFleetBoards } from 'rvl-setup/client';
 
 import type { Light } from '../../common/messages.ts';
-import {
-  describeSharedChannel,
-  listSharedChannels,
-  toRvlStaging,
-} from '../../common/rvlLights.ts';
+import { listRvlProblems, toRvlStaging } from '../../common/rvlLights.ts';
 import { reconcileRvlLights } from '../connection.ts';
 import {
   UpdateLightsDrawer,
   type VendorStaging,
 } from './UpdateLightsDrawer.tsx';
 
-// A commit leaves every listed light in line, so a shared channel is the one
-// problem its result can have
 const RVL_STAGING: VendorStaging<number> = {
   describeAddress: (channel) => `Channel ${channel}`,
   describeAddressChange: (from, to) => `Channel ${from} to ${to}`,
-  listProblems: (result, boards) =>
-    listSharedChannels(result, boards).map(describeSharedChannel),
+  listProblems: listRvlProblems,
   commit: reconcileRvlLights,
   noneFound: 'No boards found.',
 };

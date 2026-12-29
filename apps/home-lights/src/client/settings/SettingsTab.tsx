@@ -4,7 +4,9 @@ import { SelectField } from 'rvl-components';
 
 import { type State, type Theme, THEMES } from '../../common/messages.ts';
 import { rebootServer, setTheme } from '../connection.ts';
+import { HueProblems } from './HueProblems.tsx';
 import { HueSettings } from './HueSettings.tsx';
+import { RvlProblems } from './RvlProblems.tsx';
 import { RvlSettings } from './RvlSettings.tsx';
 
 const THEME_LABELS: Record<Theme, string> = {
@@ -28,6 +30,9 @@ export function SettingsTab({ state }: { state: State }) {
   return (
     <Container size="sm">
       <Stack>
+        {/* First, so they sit right under the banners they explain */}
+        <RvlProblems lights={state.lights} />
+        <HueProblems lights={state.lights} hueBridge={state.hueBridge} />
         <Title order={2} size="h4">
           General
         </Title>

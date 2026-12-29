@@ -6,10 +6,8 @@ import { startFleetAndSetup } from 'rvl-setup/server';
 import type { StripLight } from '../../../common/messages.ts';
 import type { Pattern } from '../../../common/patterns.ts';
 import {
-  describeSharedChannel,
   type FleetBoard,
-  hasRvlProblem,
-  listSharedChannels,
+  listRvlProblems,
   toRvlStaging,
 } from '../../../common/rvlLights.ts';
 import { type Picks, planCommit } from '../../../common/stagedLights.ts';
@@ -68,11 +66,9 @@ export function commitVendorLights(picks: Picks): void {
     throw new Error('A board to add is no longer listed');
   }
   const commit = planCommit(lights, devices, picks);
-  if (hasRvlProblem(commit.result, devices)) {
-    const shared = listSharedChannels(commit.result, devices);
-    throw new Error(
-      ['Not saved', ...shared.map(describeSharedChannel)].join('. ')
-    );
+  const problems = listRvlProblems(commit.result, devices);
+  if (problems.length > 0) {
+    throw new Error(['Not saved.', ...problems].join(' '));
   }
   saveLightsCommit(commit);
 }

@@ -76,7 +76,7 @@ test('two boards on one channel are not saved, in the words the page shows', asy
   const loaded = app;
   expect(() => {
     addEveryBoard(loaded, [left(3), right(3)]);
-  }).toThrow('Not saved. Channel 3: Left and Right');
+  }).toThrow('Not saved. Channel 3 is used by Left and Right.');
   expect(app.lights.getLights()).toEqual([]);
 });
 

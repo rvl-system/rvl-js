@@ -3,7 +3,11 @@
 // can't claim one light ID, so a light's only problem is being out of line
 
 import type { BulbLight, HueDevice, Light, OutletLight } from './messages.ts';
-import type { Device, StagedLight } from './stagedLights.ts';
+import {
+  describeLightsOutOfLine,
+  type Device,
+  type StagedLight,
+} from './stagedLights.ts';
 
 // The server's file that names the bridge, as the page shows its path
 export const HUE_BRIDGE_FILE = '~/.homelights/hue-bridge.json';
@@ -45,4 +49,11 @@ export function toHueStaging(
       address: lightId,
     })),
   };
+}
+
+export function listHueProblems(
+  lights: Device<string>[],
+  devices: Device<string>[]
+): string[] {
+  return describeLightsOutOfLine('Philips Hue', lights, devices);
 }

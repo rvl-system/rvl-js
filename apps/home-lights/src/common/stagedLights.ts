@@ -28,9 +28,20 @@ export type Commit<Light, Listed> = {
   result: (Light | Listed)[];
 };
 
+const NAME_LIST = new Intl.ListFormat('en', { type: 'conjunction' });
+
 // A device with no name gives its light an empty one
 export function formatLightName(name: string): string {
   return name === '' ? 'unnamed' : name;
+}
+
+// The names in a sentence, where only the hardware ID tells unnamed ones apart
+export function formatDeviceList(devices: Device<unknown>[]): string {
+  return NAME_LIST.format(
+    devices.map(({ name, hardwareId }) =>
+      name === '' ? `unnamed (${hardwareId})` : name
+    )
+  );
 }
 
 export function findDevice<Address>(
@@ -56,16 +67,22 @@ export function listMissingLights<Address, Light extends Device<Address>>(
   );
 }
 
-// A light whose device is listed with another name or address, which the
-// error banner shows and every commit brings in line
-export function hasLightOutOfLine<Address>(
+// The lights whose device is listed with another name or address, which every
+// commit brings in line. One problem in words, or none
+export function describeLightsOutOfLine<Address>(
+  vendor: string,
   lights: Device<Address>[],
   devices: Device<Address>[]
-): boolean {
-  return lights.some((light) => {
+): string[] {
+  const outOfLine = lights.filter((light) => {
     const device = findDevice(devices, light.hardwareId);
     return device !== undefined && !isInLine(light, device);
   });
+  return outOfLine.length === 0
+    ? []
+    : [
+        `Out of date: ${formatDeviceList(outOfLine)}. Use Update Lights under ${vendor}.`,
+      ];
 }
 
 // A commit deletes the picked lights, brings every light whose device is

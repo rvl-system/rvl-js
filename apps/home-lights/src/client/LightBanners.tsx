@@ -9,7 +9,8 @@ type Props = {
 };
 
 // A vendor's two banners: red when its stored lights have a problem, and
-// yellow when some are missing, by name
+// yellow when some are missing, by name. The red one is only a title, to stay
+// small on a phone, and the Settings tab says what the problems are
 export function LightBanners({ vendor, problem, missingNames }: Props) {
   if (!problem && missingNames.length === 0) {
     return null;

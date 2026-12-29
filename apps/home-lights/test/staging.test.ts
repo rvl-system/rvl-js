@@ -1,6 +1,6 @@
 import { expect, test } from 'vitest';
 
-import { toHueStaging } from '../src/common/hueLights.ts';
+import { listHueProblems, toHueStaging } from '../src/common/hueLights.ts';
 import type {
   BulbLight,
   HueDevice,
@@ -8,17 +8,11 @@ import type {
   StripLight,
 } from '../src/common/messages.ts';
 import {
-  describeSharedChannel,
   type FleetBoard,
-  hasRvlProblem,
-  listSharedChannels,
+  listRvlProblems,
   toRvlStaging,
 } from '../src/common/rvlLights.ts';
-import {
-  hasLightOutOfLine,
-  listMissingLights,
-  planCommit,
-} from '../src/common/stagedLights.ts';
+import { listMissingLights, planCommit } from '../src/common/stagedLights.ts';
 
 function strip(id: number, name: string, channel: number): StripLight {
   return {
@@ -62,20 +56,20 @@ test("a strip whose board isn't listed is missing, and is no problem", () => {
   expect(listMissingLights(staging.lights, staging.devices)).toMatchObject([
     { id: 1, name: 'Left' },
   ]);
-  expect(hasRvlProblem(staging.lights, staging.devices)).toBe(false);
+  expect(listRvlProblems(staging.lights, staging.devices)).toEqual([]);
 });
 
 test('a strip is out of line when its board has another name or channel', () => {
+  const outOfDate = ['Out of date: Left. Use Update Lights under RVL.'];
   const lights = [strip(1, 'Left', 1)];
   const inLine = toRvlStaging(lights, [boardFor('Left', 1)]);
-  expect(hasLightOutOfLine(inLine.lights, inLine.devices)).toBe(false);
+  expect(listRvlProblems(inLine.lights, inLine.devices)).toEqual([]);
   const moved = toRvlStaging(lights, [boardFor('Left', 4)]);
-  expect(hasLightOutOfLine(moved.lights, moved.devices)).toBe(true);
-  expect(hasRvlProblem(moved.lights, moved.devices)).toBe(true);
+  expect(listRvlProblems(moved.lights, moved.devices)).toEqual(outOfDate);
   const renamed = toRvlStaging(lights, [
     { ...boardFor('Left', 1), nickname: 'Left bar' },
   ]);
-  expect(hasLightOutOfLine(renamed.lights, renamed.devices)).toBe(true);
+  expect(listRvlProblems(renamed.lights, renamed.devices)).toEqual(outOfDate);
 });
 
 test('the channels more than one board claims are listed lowest first, a missing light holding its own', () => {
@@ -89,28 +83,23 @@ test('the channels more than one board claims are listed lowest first, a missing
       boardFor('Alone', 1),
     ]
   );
-  const shared = listSharedChannels(staging.lights, staging.devices);
-  expect(shared).toEqual([
-    { channel: 3, names: ['Left', 'Right', 'unnamed'] },
-    { channel: 5, names: ['Middle', 'Gone'] },
+  expect(listRvlProblems(staging.lights, staging.devices)).toEqual([
+    'Channel 3 is used by Left, Right, and unnamed (board-blank). Give each its own channel in RVL Setup.',
+    'Channel 5 is used by Middle and Gone. Give each its own channel in RVL Setup.',
   ]);
-  expect(shared.map(describeSharedChannel)).toEqual([
-    'Channel 3: Left, Right, and unnamed',
-    'Channel 5: Middle and Gone',
-  ]);
-  expect(hasRvlProblem(staging.lights, staging.devices)).toBe(true);
 });
 
 test('a Hue light is out of line when its device has another name or light ID', () => {
+  const outOfDate = ['Out of date: Desk. Use Update Lights under Philips Hue.'];
   const lights = [lamp(1, 'Desk', 'light-1')];
   const inLine = toHueStaging(lights, [listed('bulb', 'Desk', 'light-1')]);
-  expect(hasLightOutOfLine(inLine.lights, inLine.devices)).toBe(false);
+  expect(listHueProblems(inLine.lights, inLine.devices)).toEqual([]);
   const paired = toHueStaging(lights, [listed('bulb', 'Desk', 'light-7')]);
-  expect(hasLightOutOfLine(paired.lights, paired.devices)).toBe(true);
+  expect(listHueProblems(paired.lights, paired.devices)).toEqual(outOfDate);
   const renamed = toHueStaging(lights, [
     { ...listed('bulb', 'Desk', 'light-1'), name: 'Desk lamp' },
   ]);
-  expect(hasLightOutOfLine(renamed.lights, renamed.devices)).toBe(true);
+  expect(listHueProblems(renamed.lights, renamed.devices)).toEqual(outOfDate);
 });
 
 test("a commit carries each light's kind, and adds a device as it was listed", () => {

@@ -1,10 +1,6 @@
-import { toHueStaging } from '../common/hueLights.ts';
+import { listHueProblems, toHueStaging } from '../common/hueLights.ts';
 import type { HueBridge, Light } from '../common/messages.ts';
-import {
-  formatLightName,
-  hasLightOutOfLine,
-  listMissingLights,
-} from '../common/stagedLights.ts';
+import { formatLightName, listMissingLights } from '../common/stagedLights.ts';
 import { LightBanners } from './LightBanners.tsx';
 
 type Props = { lights: Light[]; hueBridge: HueBridge | null };
@@ -18,7 +14,7 @@ export function HueBanners({ lights, hueBridge }: Props) {
   return (
     <LightBanners
       vendor="Philips Hue"
-      problem={hasLightOutOfLine(staging.lights, staging.devices)}
+      problem={listHueProblems(staging.lights, staging.devices).length > 0}
       missingNames={listMissingLights(staging.lights, staging.devices).map(
         (light) => formatLightName(light.name)
       )}

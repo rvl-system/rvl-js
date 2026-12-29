@@ -1,7 +1,7 @@
 import { useFleetBoards } from 'rvl-setup/client';
 
 import type { Light } from '../common/messages.ts';
-import { hasRvlProblem, toRvlStaging } from '../common/rvlLights.ts';
+import { listRvlProblems, toRvlStaging } from '../common/rvlLights.ts';
 import { formatLightName, listMissingLights } from '../common/stagedLights.ts';
 import { LightBanners } from './LightBanners.tsx';
 
@@ -16,7 +16,7 @@ export function RvlBanners({ lights }: { lights: Light[] }) {
   return (
     <LightBanners
       vendor="RVL"
-      problem={hasRvlProblem(staging.lights, staging.devices)}
+      problem={listRvlProblems(staging.lights, staging.devices).length > 0}
       missingNames={listMissingLights(staging.lights, staging.devices).map(
         (light) => formatLightName(light.name)
       )}
