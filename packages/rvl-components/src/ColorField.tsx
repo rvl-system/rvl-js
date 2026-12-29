@@ -2,7 +2,6 @@ import {
   Button,
   Collapse,
   ColorSwatch,
-  HueSlider,
   Input,
   SegmentedControl,
   Slider,
@@ -13,6 +12,7 @@ import { useRef, useState } from 'react';
 import {
   type Color,
   convertColorToRgb,
+  HUE_RANGE,
   SATURATION_RANGE,
   TEMPERATURE_RANGE,
 } from 'rvl-color';
@@ -26,6 +26,8 @@ const MODES: { value: Mode; label: string }[] = [
   { value: 'temperature', label: 'White' },
 ];
 
+const HUE_GRADIENT =
+  'linear-gradient(to right, hsl(0 100% 50%), hsl(60 100% 50%), hsl(120 100% 50%), hsl(180 100% 50%), hsl(240 100% 50%), hsl(300 100% 50%), hsl(360 100% 50%))';
 const SATURATION_STEP = 0.01;
 const TEMPERATURE_STEP = 100;
 const TEMPERATURE_MARKS = [
@@ -48,6 +50,37 @@ const FIRST_TEMPERATURE: Temperature = {
 function formatCssColor(color: Color): string {
   const { red, green, blue } = convertColorToRgb(color);
   return `rgb(${red} ${green} ${blue})`;
+}
+
+type HueSliderProps = { hue: number; onChange: (hue: number) => void };
+
+// Mantine's own HueSlider can't show its value, so this is its Slider made to
+// look like it: the filled bar covers the whole track and holds the rainbow
+function HueSlider({ hue, onChange }: HueSliderProps) {
+  return (
+    <Slider
+      min={HUE_RANGE.min}
+      max={HUE_RANGE.max}
+      label={(value) => `${value}°`}
+      value={hue}
+      onChange={onChange}
+      styles={{
+        bar: {
+          top: -4,
+          bottom: -4,
+          insetInlineStart: 'calc(var(--slider-size) * -1)',
+          width: 'calc(100% + 2 * var(--slider-size))',
+          backgroundImage: HUE_GRADIENT,
+        },
+        thumb: {
+          borderWidth: 2,
+          borderColor: 'var(--mantine-color-white)',
+          backgroundColor: `hsl(${hue} 100% 50%)`,
+          boxShadow: '0 0 1px rgb(0 0 0 / 60%)',
+        },
+      }}
+    />
+  );
 }
 
 type Props = {
@@ -135,7 +168,7 @@ export function ColorField({ label, defaultValue, onChange }: Props) {
               <>
                 <Input.Wrapper label="Hue">
                   <HueSlider
-                    value={hueSaturation.hue}
+                    hue={hueSaturation.hue}
                     onChange={(hue) => {
                       changeHueSaturation({ ...hueSaturation, hue });
                     }}
