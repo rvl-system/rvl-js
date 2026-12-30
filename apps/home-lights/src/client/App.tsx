@@ -41,7 +41,7 @@ const TABS = [
   { value: 'setup', label: 'RVL Setup', Icon: IconCpu },
 ];
 
-const TAB_BAR_HEIGHT = rem(60);
+const TAB_BAR_HEIGHT = rem(64);
 const SIDE_BAR_WIDTH = rem(200);
 // An iPhone's own bar, when the page runs from the home screen. Mantine's
 // footer grows by it, and its main area doesn't clear that growth

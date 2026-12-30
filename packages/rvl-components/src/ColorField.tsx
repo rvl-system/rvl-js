@@ -189,7 +189,7 @@ export function ColorField({ label, defaultValue, onChange }: Props) {
               </>
             ) : (
               // The margin leaves room for the marks' words under the track
-              <Input.Wrapper label="Temperature" mb="lg">
+              <Input.Wrapper label="Temperature" mb={24}>
                 <Slider
                   min={TEMPERATURE_RANGE.min}
                   max={TEMPERATURE_RANGE.max}

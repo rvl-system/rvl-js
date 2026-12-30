@@ -6,10 +6,10 @@ import { ModalsProvider } from '@mantine/modals';
 import { Notifications } from '@mantine/notifications';
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
-import { theme } from 'rvl-components';
 
 import { App } from './App.tsx';
 import { connect } from './connection.ts';
+import { theme } from './theme.ts';
 
 const root = document.getElementById('root');
 if (!root) {

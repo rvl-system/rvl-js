@@ -71,7 +71,7 @@ function ZoneItem({
         )}
         <Accordion.Control className={classes.control} flex={1} miw={0}>
           {/* Taller on a phone, inside the control so all of it can be tapped */}
-          <Text fw={600} truncate py={{ base: 'sm', sm: 0 }}>
+          <Text fw={600} truncate py={{ base: 18, sm: 0 }}>
             {zone.name}
             {currentScene !== undefined && (
               <Text span fw={400} fs="italic" c="dimmed">

@@ -77,6 +77,11 @@ export function ZoneScenes({
             component="button"
             label={scene.name}
             active={scene.id === currentSceneId}
+            // Larger on a phone, where it is tapped. The sm values are Mantine's
+            // own
+            py={{ base: 'md', sm: 8 }}
+            px={{ base: 24, sm: 'sm' }}
+            bdrs="sm"
             onClick={() => {
               onSelect(scene);
             }}
